@@ -226,6 +226,31 @@ footer .byline small{color:#c8ddd3;white-space:normal}
     }
 }
 
+
+/* Footer mobile overflow fix */
+@media (max-width: 768px) {
+    footer #footHint {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        flex-shrink: 1;
+    }
+
+    footer .byline {
+        min-width: 0;
+        max-width: 100%;
+        flex-wrap: wrap;
+    }
+
+    footer .byline > * {
+        min-width: 0;
+        max-width: 100%;
+    }
+}
+
 </style>
 <header><strong><img src="assets/twig.svg" alt="">twiggy</strong><button id="storeHome">Menu</button><button id="locate"></button><select id="lang" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option><option value="mr">मराठी</option></select><button id="theme"></button><button id="saved">♡ Saved</button><button id="storeCart">Cart</button><button id="storeProfile">◯ Profile</button></header><div id="notice" role="status"></div>
 <main><button id="spot"><i id="spotImage"></i><span id="spotName"></span></button><h1 id="headline">Local bites.<br><em>Big flavours.</em></h1><p id="sub">Discover the dishes India loves, one city at a time.</p>
