@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Twiggy · Food delivery</title>
+  <link rel="icon" href="/web/assets/twig.svg">
+  <link rel="preload" href="/web/assets/hero.webp" as="image">
+  <link rel="stylesheet" href="/web/shop.css">
+</head>
+<body>
+  <header><div class="wrap bar">
+    <button class="wordmark" data-go="home" aria-label="Twiggy home"><img src="/web/assets/twig.svg" alt="">twiggy</button>
+    <span class="divider"></span>
+    <button id="where" data-go="city" aria-label="Change delivery city"><i data-icon="pin"></i><span id="town">Bengaluru</span><i data-icon="down"></i></button>
+    <div class="fill"></div>
+    <button data-go="saved"><i data-icon="heart"></i><span>Saved</span><b id="saveCount">0</b></button>
+    <button data-go="orders"><i data-icon="receipt"></i><span>My orders</span></button>
+    <button data-go="cart" class="solid"><i data-icon="bag"></i><span>Cart</span><b id="number">0</b></button>
+    <button data-go="account" class="user-icon" aria-label="Your account and food preferences"><i data-icon="user"></i></button>
+  </div></header>
+  <main class="wrap">
+    <div class="tools"><a id="explore" href="/web/india.html">Explore India ↗</a><button id="compareNow">₹ Compare meals</button><button id="tasteNow">Your tastes</button><button id="languageNow" aria-label="Explore in English, Hindi, Bengali or Marathi">EN · हिन्दी · বাংলা · मराठी</button><button id="appearance">☾ Dark</button></div>
+    <section id="hero">
+      <div class="art"></div>
+      <h1>What are you<br><em>craving today?</em><svg viewBox="0 0 49 48" fill="none" aria-hidden="true"><path d="M6 23 17 5M18 31 38 22M23 42 40 43" stroke="#f05d2f" stroke-width="6" stroke-linecap="round"/></svg></h1>
+      <form id="search" role="search">
+        <i data-icon="search"></i>
+        <input type="search" autocomplete="off" id="term" maxlength="160" aria-label="Search food and restaurants" placeholder="Search dishes, restaurants or ‘spicy under ₹300’">
+        <button type="button" data-go="mic" aria-label="Voice search" title="Voice search"><i data-icon="mic"></i></button>
+        <button class="solid" type="submit" aria-label="Search"><span>Search</span><i data-icon="search"></i></button>
+      </form>
+    </section>
+    <section id="repeat" hidden></section>
+    <section id="categories" aria-label="Browse by craving"></section>
+    <section id="results">
+      <div class="row title"><h2 id="heading">Top picks for you</h2><button data-go="sort" class="sort"><i data-icon="sort"></i><span id="sortLabel">Sort by</span><i data-icon="down"></i></button></div>
+      <div id="filters" class="row"></div>
+      <div id="context" aria-live="polite"></div>
+      <div id="grid" class="grid" aria-live="polite"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+      <div id="more"></div>
+    </section>
+    <footer class="dockFoot">
+      <div><b>twiggy<span>.</span></b><p>Find your next favourite.</p></div>
+      <div><h3>Explore</h3><button data-go="home">Browse menu</button><button data-go="saved">Saved dishes</button><button data-go="city">Change location</button></div>
+      <div><h3>My space</h3><button data-go="account">Profile</button><button data-go="orders">My orders</button><button data-go="cart">View cart</button></div>
+      <div class="fine"><span>Demo checkout · No money charged</span><a href="#hero">Back to top ↑</a></div>
+    </footer>
+  </main>
+  <nav aria-label="Mobile navigation"><button data-go="home"><i data-icon="home"></i>Home</button><button data-go="saved"><i data-icon="heart"></i>Saved</button><button data-go="orders"><i data-icon="receipt"></i>Orders</button><button data-go="account"><i data-icon="user"></i>Profile</button></nav>
+  <dialog aria-labelledby="modalTitle"><div class="row dialogHead"><h2 id="modalTitle"></h2><button class="round" data-go="close" aria-label="Close"><i data-icon="x"></i></button></div><div id="content"></div><div id="error" role="alert"></div></dialog>
+  <div id="toast" role="status"></div>
+  <script type="module" src="/web/shop.mjs"></script>
+</body></html>

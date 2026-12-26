@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Twiggy Genie · Food assistant</title><link rel="stylesheet" href="/web/style.css"></head>
+<body><nav>
+<div class="brand"><span>✦</span> twiggy<i>.</i></div>
+<button class="new" data-act="new"><b>＋</b> New chat</button>
+<button class="active" data-act="chat"><i data-i="spark"></i> Ask Genie</button>
+<button data-act="browse"><i data-i="compass"></i> Explore menu</button>
+<button data-act="orders"><i data-i="clock"></i> My orders</button>
+<hr><small>RECENT CHATS</small><div id="recent">Your conversations will appear here.</div>
+<footer><button data-act="trace"><i data-i="code"></i> Tool activity</button>
+<button data-act="profile"><i data-i="settings"></i> Preferences</button>
+<button data-act="account"><span class="avatar">G</span><span id="identity">Guest · Sign in</span> ↗</button></footer>
+</nav>
+<main><header><button class="mobile" data-act="nav">☰</button><button data-act="profile"><i data-i="pin"></i><span id="location"></span> ⌄</button><div class="space"></div><button data-act="voice" title="Read replies aloud" id="voice"><i data-i="sound"></i></button><button class="mobile" data-act="bag">Bag <span id="count"></span></button></header>
+<section id="scroll"><div id="feed"></div></section>
+<div id="bottom"><form id="composer"><input id="message" placeholder="Ask Genie for a dish, a craving or a budget…" aria-label="Message Genie" required maxlength="400" autocomplete="off"><button type="button" title="Voice input" data-act="mic"><i data-i="mic"></i></button><button class="send" title="Send message">↑</button></form>
+<div class="note">Genie checks your preferences before adding items. Confirm ingredients with the kitchen.</div></div></main>
+<aside><header><i data-i="bag"></i> Your bag <span class="badge" id="qty"></span><button class="mobile" data-act="close">×</button></header><div id="items"></div><div id="safety"></div></aside>
+<div id="shade" data-act="close"></div><dialog><button class="x" data-act="close">×</button><div id="modal"></div></dialog><div id="toast" role="status"></div>
+<template id="welcome"><div class="hero"><small>✦ &nbsp; TWIGGY GENIE</small><h1>What are you<br><em>craving today?</em></h1>
+<svg viewBox="0 0 250 195" aria-hidden="true">
+<g stroke="#251740" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path fill="#e4fc83" d="M78 127Q34 100 58 58T117 29Q157 29 177 72Q188 104 213 80Q218 126 165 134Z"/>
+<path fill="none" d="M107 27Q101 5 116 9Q131 12 107 27L93 15"/>
+<g fill="#281b43" transform="rotate(-9 115 76)"><ellipse cx="93" cy="65" rx="4" ry="8"/><ellipse cx="133" cy="65" rx="4" ry="8"/><path d="M101 76Q117 81 129 75Q116 102 101 76Z"/></g>
+<path stroke="#fa906b" stroke-width="7" d="M79 82l7 -2m57 -10 7 -2"/>
+<path fill="#fff9ec" d="M45 117H210Q198 166 152 171V178H104V171Q59 165 45 117Z"/>
+<path fill="#7549ec" d="M43 113H211Q218 118 211 124H43Q36 118 43 113Z"/>
+<path fill="#e4fc83" d="M65 107q-21 -6 -16 13q5 11 13 3q12 6 14 -5q1 -8 -11 -11M163 106q-16 2 -13 13q5 11 12 4q13 6 15 -6q1 -11 -14 -11"/>
+<path fill="#ff946d" d="M206 18Q206 40 224 40Q206 42 206 62Q204 42 188 40Q205 39 206 18Z"/>
+<path fill="white" d="M26 62Q26 76 39 78Q26 80 26 94Q24 80 13 78Q24 76 26 62Z"/>
+<path fill="none" d="M34 134l-14 6m19 4 -9 10m190 -28 13 5m-18 6 7 8"/>
+</g><text x="126" y="153" text-anchor="middle" fill="#7549ec" font-size="26">✦</text></svg></div>
+<div id="chips"></div><div class="row"><h2 id="picks">Genie’s picks</h2><button data-act="browse">See all ↗</button></div><div class="grid" id="cards"></div></template>
+<script type="module" src="/web/kitchen.mjs"></script></body></html>

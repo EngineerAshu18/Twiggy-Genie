@@ -1,0 +1,458 @@
+import os, math, json, secrets, hashlib, time, re, asyncio
+from contextlib import contextmanager, asynccontextmanager
+from contextvars import ContextVar
+from typing import Literal
+from pathlib import Path
+from fastapi import FastAPI, Request, HTTPException
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, field_validator
+from mcp.server.fastmcp import FastMCP
+from storage import db, initialize, DSN, IntegrityError
+from starlette.concurrency import run_in_threadpool
+
+def table(name):
+    return {i['id']:i for i in json.loads(Path(f'data/{name}.json').read_text())}
+
+stores, dishes = table('restaurants'), table('dishes')
+DISH_NAMES={d['name'].lower() for d in dishes.values()}
+centers = dict(Bengaluru=(12.9716,77.5946), Mumbai=(19.076,72.8777), Delhi=(28.614,77.209),
+               Hyderabad=(17.385,78.487), Chennai=(13.083,80.27), Pune=(18.52,73.857))
+foods = dict(peanut='peanut', dairy='paneer|milk|butter|rasmalai|custard|gulab jamun',
+             egg=r'\begg\b', shellfish='prawn|crab', gluten='paratha|pav|bhature|noodles|brownie',
+             tree_nut='almond|cashew',soy='soy')
+for d in dishes.values():
+    d['allergens']=sorted(set(d['allergens'])|{k for k,v in foods.items() if re.search(v,d['name'],re.I)})
+    if d['veg_type']=='egg' and 'egg' not in d['allergens']:
+        d['allergens'].append('egg')
+
+class Profile(BaseModel):
+    addresses:dict[str,str]=Field(default_factory=dict,max_length=6)
+    @field_validator('addresses')
+    @classmethod
+    def valid_addresses(cls,addresses):
+        if any(city not in centers or not 1<=len(label.strip())<=160 for city,label in addresses.items()):
+            raise ValueError('Invalid city or address label')
+        return addresses
+
+    display_name:str=Field("",max_length=60)
+    city:str='Bengaluru'
+    diet:Literal['veg','nonveg','eggetarian','jain']='veg'
+    allergens:list[str]=[]
+    budget:int=Field(500,gt=0,le=100000)
+    address:str=Field('City centre',max_length=160)
+    lat:float|None=Field(None,ge=-90,le=90)
+    lng:float|None=Field(None,ge=-180,le=180)
+
+    @field_validator('city')
+    @classmethod
+    def city_name(cls,v):
+        if v.title() not in centers: raise ValueError('Unsupported city')
+        return v.title()
+
+    @field_validator('allergens')
+    @classmethod
+    def normalize(cls,values):
+        a=[v.lower().strip().replace(' ','_').rstrip('s') for v in values]
+        a=[{'milk':'dairy','soya':'soy','nut':'tree_nut'}.get(v,v) for v in a]
+        if any(v.strip().lower() in ('nuts','nut') for v in values): a.append('peanut')
+        if set(a)-foods.keys(): raise ValueError('Unsupported allergen')
+        return a
+
+class Account(BaseModel):
+    email:str=Field(min_length=4,max_length=150,pattern=r'^\S+@\S+\.\S+$')
+    password:str=Field(min_length=8,max_length=256)
+
+initialize()
+
+uid=ContextVar('uid')
+def digest(t): return hashlib.sha256(t.encode()).hexdigest()
+def issue(c,user):
+    if secrets.randbelow(32)==0:
+        c.execute('DELETE FROM sessions WHERE expires<=?',(time.time(),))
+        c.execute("DELETE FROM users WHERE email IS NULL AND NOT EXISTS (SELECT 1 FROM sessions WHERE uid=users.id) AND id<>?",(user,))
+    t=secrets.token_urlsafe(32)
+    c.execute('INSERT INTO sessions VALUES(?,?,?)',(digest(t),user,time.time()+604800))
+    return {'token':t}
+
+def password(p,s):
+    return s+hashlib.scrypt(p.encode(),salt=s,n=16384,r=8,p=1)
+
+def create(p,email=None,pw=None):
+    state=dict(profile=p.model_dump(),cart={},orders=[],preview=None)
+    with db() as c:
+        try:
+            user=c.execute('INSERT INTO users(email,pw,state) VALUES(?,?,?) RETURNING id',(email,pw,json.dumps(state))).fetchone()[0]
+        except IntegrityError: raise HTTPException(409,'Email already registered')
+        return issue(c,user)
+
+@contextmanager
+def state(write=True):
+    suffix=' FOR UPDATE' if write and DSN else ''
+    with db(write) as c:
+        s=json.loads(c.execute('SELECT state FROM users WHERE id=?'+suffix,(uid.get(),)).fetchone()[0])
+        yield s
+        if write: c.execute('UPDATE users SET state=? WHERE id=?',(json.dumps(s),uid.get()))
+
+mcp=FastMCP('Twiggy Genie',stateless_http=True,json_response=True,host='0.0.0.0',log_level='ERROR')
+class Dish(BaseModel):
+    id:str
+    name:str
+    restaurant_id:str
+    restaurant:str
+    cuisine:str
+    rating:float
+    price:int
+    veg_type:str
+    jain_friendly:bool
+    allergens:list[str]
+    spice_level:int
+    prep_minutes:int
+    eta_minutes:int
+    quantity:int=1
+
+class Restaurant(BaseModel):
+    id:str
+    name:str
+    cuisine:str
+    rating:float
+    city:str
+    is_open:bool
+    eta_minutes:int
+
+class Results(BaseModel):
+    restaurants:list[Restaurant]=[]
+    dishes:list[Dish]=[]
+
+class Cart(BaseModel):
+    items:list[Dish]
+    total:int
+    eta_minutes:int
+    confirmation_id:str|None=None
+    expires_at:float|None=None
+    requires_second_confirmation:bool=False
+
+class Order(Cart):
+    order_id:str
+    status:str
+    created:float
+    address:str
+
+def allowed(d,diet):
+    return diet=='nonveg' or (diet=='eggetarian' and d['veg_type']!='nonveg') or (
+        d['veg_type']=='veg' and (diet!='jain' or d['jain_friendly']))
+
+def detail(p,d,q=1):
+    r=stores[d['restaurant_id']]
+    if not r['is_open']: raise ValueError('Restaurant closed')
+    if r['city']!=p['city']: raise ValueError('Outside delivery city')
+    if not allowed(d,p['diet']): raise ValueError('Diet conflict')
+    if set(p['allergens']).intersection(d['allergens']): raise ValueError('Allergen conflict')
+    a,b=centers[p['city']]
+    if None not in (p['lat'],p['lng']): a,b=p['lat'],p['lng']
+    km=111*math.hypot(a-r['lat'],(b-r['lng'])*math.cos(math.radians(a)))
+    return Dish(**d,restaurant=r['name'],cuisine=r['cuisine'],quantity=q,
+                eta_minutes=d['prep_minutes']+math.ceil(km*2.5))
+
+@mcp.tool()
+def search_restaurants(query:str='',cuisine:str='',min_rating:float=0,max_eta_minutes:int=999,
+                       max_price:int=100000,veg:bool=False,diet:str='',min_spice:int=1,max_spice:int=5,
+                       exclude_allergens:list[str]=[],restaurant_id:str='',limit:int=60,city:str='')->Results:
+    """Find open restaurants and matching dishes within profile limits. Rating filters restaurants."""
+    with state(False) as s: p=s['profile']
+    found=[]
+    words=query.lower().split()
+    by_dish=bool(words) and any(all(w in name for w in words) for name in DISH_NAMES)
+    for d in dishes.values():
+        r=stores[d['restaurant_id']]
+        if restaurant_id and r['id']!=restaurant_id: continue
+        if city and city.lower()!=r['city'].lower(): continue
+        if r['rating']<min_rating or cuisine.lower() not in r['cuisine'].lower(): continue
+        if d['price']>min(max_price,p['budget']) or not min_spice<=d['spice_level']<=max_spice: continue
+        if veg and not allowed(d,'veg') or diet and not allowed(d,diet): continue
+        if set(exclude_allergens).intersection(d['allergens']): continue
+        searchable=d['name'] if by_dish else d['name']+' '+r['name']+' '+r['cuisine']
+        if not all(w in searchable.lower() for w in words): continue
+        try: item=detail(p,d)
+        except ValueError: continue
+        if item.eta_minutes<=max_eta_minutes: found.append(item)
+    found.sort(key=lambda x:(-x.rating,x.eta_minutes,x.price))
+    groups={}
+    for x in found:
+        k=x.restaurant_id
+        if k not in groups or groups[k].eta_minutes>x.eta_minutes:
+            groups[k]=Restaurant(**stores[k],eta_minutes=x.eta_minutes)
+    return Results(restaurants=list(groups.values()),dishes=found[:max(1,min(500,limit))])
+
+@mcp.tool()
+def get_menu(restaurant_id:str)->Results:
+    """Profile-compatible menu for an open restaurant."""
+    if restaurant_id not in stores: raise ValueError('Unknown restaurant')
+    return search_restaurants(restaurant_id=restaurant_id)
+
+def cart(s):
+    items=[detail(s['profile'],dishes[k],v) for k,v in s['cart'].items()]
+    total=sum(x.quantity*x.price for x in items)
+    if total>s['profile']['budget']: raise ValueError('Over budget. Edit your budget first.')
+    return Cart(items=items,total=total,eta_minutes=max((x.eta_minutes for x in items),default=0),
+                requires_second_confirmation=total>2000)
+
+@mcp.tool()
+def add_to_cart(dish_id:str,quantity:int=1,mode:Literal['add','set','swap']='add',
+                replace_id:str='',restaurant_id:str='')->Cart:
+    """Add servings, set absolute quantity (0 removes), or swap replace_id for dish_id atomically."""
+    with state() as s:
+        items=s['cart']
+        if dish_id not in dishes or restaurant_id and dishes[dish_id]['restaurant_id']!=restaurant_id:
+            raise ValueError('Unknown dish for restaurant')
+        if mode=='swap':
+            if replace_id not in items: raise ValueError('Select an item to swap')
+            del items[replace_id]
+        if quantity==0 and mode=='set': items.pop(dish_id,None)
+        else:
+            n=quantity+(items.get(dish_id,0) if mode=='add' else 0)
+            if quantity<1 or n>99: raise ValueError('Choose 1–99 servings')
+            items[dish_id]=n
+        if len({dishes[k]['restaurant_id'] for k in items})>1: raise ValueError('One kitchen per cart. Remove existing items first.')
+        s['preview']=None
+        return cart(s)
+
+@mcp.tool()
+def view_cart()->Cart:
+    """Read current items and total in INR."""
+    with state(False) as s: return cart(s)
+
+@mcp.tool()
+def preview_order()->Cart:
+    """Review before asking for explicit approval. Valid for 5 minutes."""
+    with state() as s:
+        result=cart(s)
+        if not result.items: raise ValueError('Your bag is empty')
+        result.confirmation_id=secrets.token_urlsafe(24)
+        result.expires_at=time.time()+300
+        s['preview']=[digest(result.confirmation_id),result.expires_at,result.total]
+        return result
+
+@mcp.tool()
+def place_order(confirmation_id:str,second_confirmation:bool=False)->Order:
+    """Only after explicit yes. Ask again above INR 2000 and pass second_confirmation."""
+    with state() as s:
+        a=s['preview']
+        result=cart(s)
+        if not a or a[0]!=digest(confirmation_id) or time.time()>=a[1] or result.total!=a[2]:
+            raise ValueError('Preview expired or changed. Review again.')
+        if result.total>2000 and not second_confirmation: raise ValueError('Ask again above ₹2,000')
+        order=Order(**result.model_dump(),order_id=secrets.token_hex(6),status='PLACED',
+                    created=time.time(),address=s['profile']['address'])
+        s['orders'].insert(0,order.model_dump())
+        s.update(cart={},preview=None)
+        return order
+
+def status(o):
+    if o['status']!='CANCELLED':
+        o['status']=['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'][min(4,int((time.time()-o['created'])/20))]
+    return Order(**o)
+
+def lookup(s,key):
+    for o in s['orders']:
+        if o['order_id']==key: return o
+    raise ValueError('Unknown order')
+
+@mcp.tool()
+def track_order(order_id:str)->Order:
+    """Track one of your orders."""
+    with state(False) as s: return status(lookup(s,order_id))
+
+@mcp.tool()
+def cancel_order(order_id:str)->Order:
+    """Cancel before preparation starts."""
+    with state() as s:
+        o=lookup(s,order_id)
+        if status(o).status not in ('PLACED','ACCEPTED'): raise ValueError('Cancellation window closed')
+        o['status']='CANCELLED'
+        return status(o)
+
+remote=mcp.streamable_http_app()
+@asynccontextmanager
+async def lifespan(app):
+    async with mcp.session_manager.run(): yield
+
+app=FastAPI(lifespan=lifespan)
+from starlette.middleware.gzip import GZipMiddleware
+app.add_middleware(GZipMiddleware, minimum_size=2048, compresslevel=4)
+from planner import router
+app.include_router(router)
+
+def resolve_user(token):
+    with db(False) as c:
+        return c.execute('SELECT uid FROM sessions WHERE hash=? AND expires>?',(digest(token),time.time())).fetchone()
+
+from collections import deque
+buckets={}
+def throttled(key, limit):
+    now=time.monotonic()
+    if len(buckets)>10000:
+        for k in list(buckets):
+            if buckets[k][-1]<now-60: del buckets[k]
+        if key not in buckets and len(buckets)>10000: return True
+    history=buckets.setdefault(key,deque())
+    while history and history[0]<=now-60: history.popleft()
+    if len(history)>=limit: return True
+    history.append(now)
+    return False
+
+@app.middleware('http')
+async def auth(request:Request,call_next):
+    path=request.url.path
+    limits={'/api/login':20,'/api/signup':10,'/api/eval/token':180,'/api/suggest':45}
+    if path in limits and throttled((request.client.host if request.client else '',path),limits[path]):
+        from fastapi.responses import JSONResponse
+        return JSONResponse({'detail':'Please wait a minute and try again.'},429,headers={'Retry-After':'60'})
+    if path.startswith(('/api/','/mcp')) and path not in ('/api/eval/token','/api/login','/api/signup'):
+        from fastapi.responses import JSONResponse
+        h=request.headers.get('authorization','')
+        row=await run_in_threadpool(resolve_user,h[7:]) if h.startswith('Bearer ') else None
+        if not h.startswith('Bearer ') or not row: return JSONResponse({'error':'Sign in required'},401)
+        uid.set(row[0])
+    response=await call_next(request)
+    response.headers['X-Content-Type-Options']='nosniff'
+    response.headers['Referrer-Policy']='same-origin'
+    if path.startswith('/web/assets/'):
+        response.headers['Cache-Control']='public, max-age=86400'
+    if path.startswith(('/api/', '/mcp')):
+        response.headers['Cache-Control']='no-store'
+    if path=='/':
+        response.headers['Content-Security-Policy']="default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    return response
+
+@app.post('/api/eval/token')
+def token(p:Profile): return create(p)
+
+@app.post('/api/signup')
+def signup(a:Account): return create(Profile(),a.email.lower(),password(a.password,secrets.token_bytes(16)))
+
+@app.post('/api/login')
+def login(a:Account):
+    with db() as c:
+        row=c.execute('SELECT id,pw FROM users WHERE email=?',(a.email.lower(),)).fetchone()
+        if not row or not secrets.compare_digest(row[1],password(a.password,row[1][:16])):
+            raise HTTPException(401,'Invalid credentials')
+        return issue(c,row[0])
+
+@app.post('/api/logout')
+def logout(request:Request):
+    with db() as c: c.execute('DELETE FROM sessions WHERE hash=?',(digest(request.headers['authorization'][7:]),))
+
+@app.get('/api/me')
+def me():
+    with state(False) as s:
+        return dict(taste_id=hashlib.sha256(('taste:'+str(uid.get())).encode()).hexdigest()[:24],profile=s['profile'],orders=[status(o) for o in s['orders']],cart=cart(s))
+
+@app.put('/api/profile')
+def profile(p:Profile):
+    with state() as s:
+        if p.city!=s['profile']['city']: s['cart'].clear()
+        s.update(profile=p.model_dump(),preview=None)
+        try: cart(s)
+        except ValueError: s['cart'].clear()
+    return me()
+
+@app.get('/api/events/{key}')
+async def events(key:str):
+    async def stream():
+        last=''
+        while True:
+            try: o=await run_in_threadpool(track_order,key)
+            except ValueError: return
+            if o.status!=last:
+                yield 'data: '+o.model_dump_json()+'\n\n'
+                last=o.status
+            if last in ('CANCELLED','DELIVERED'): return
+            await asyncio.sleep(2)
+    return StreamingResponse(stream(),media_type='text/event-stream',headers={'X-Accel-Buffering':'no'})
+
+@app.post('/api/commerce/{name}')
+async def commerce(name:str,args:dict):
+    try:
+        result=await mcp.call_tool(name,args)
+        return result[1]
+    except Exception as e:
+        message=str(e).split(': ',1)[-1]
+        if len(message)>100 or 'sql' in message.lower(): message='Unable to complete request'
+        raise HTTPException(400,message)
+
+@app.get('/healthz')
+def health():
+    with db(False) as c: c.execute('SELECT 1').fetchone()
+    return {'ok':True,'restaurants':len(stores),'dishes':len(dishes)}
+
+@app.get('/api/discover')
+def discover():
+    # Same profile, menu, prices and ETA as the remote MCP tools.
+    return search_restaurants(limit=500)
+
+class Basket(BaseModel):
+    items:dict[str,int]=Field(max_length=25)
+    expected:dict[str,int]=Field(max_length=25)
+
+@app.put('/api/bag')
+def replace_bag(body:Basket):
+    with state() as s:
+        if body.expected!=s['cart']:
+            raise HTTPException(409,'Your bag changed in another window. Review it and retry.')
+        lines=body.items
+        if any(k not in dishes or not 1<=v<=99 for k,v in lines.items()):
+            raise HTTPException(400,'Invalid dish or quantity')
+        if len({dishes[k]['restaurant_id'] for k in lines})>1:
+            raise HTTPException(400,'Choose one restaurant per order.')
+        s.update(cart=lines,preview=None)
+        try: return cart(s)
+        except ValueError as e: raise HTTPException(400,str(e))
+
+
+def load_catalog():
+    places=json.loads(Path("web/places.json").read_text())
+    for line in Path("web/regions.txt").read_text().splitlines():
+        region,cities,food=line.split("|")
+        for dish in food.split(","):
+            yield (region+" "+cities+" "+dish).casefold(),dict(region=region,dish=dish)
+        for city in cities.split(","):
+            for name,_ in places.get(city,[]):
+                yield (region+" "+city+" "+name).casefold(),dict(city=city,restaurant=name,region=region)
+
+catalog_index=tuple(load_catalog())
+
+from fastapi import Query
+from typing import Annotated
+
+@app.get("/india/catalog")
+def nationwide(q:Annotated[str,Query(max_length=120)]="",limit:int=50,offset:int=0):
+    terms=q.casefold().split()
+    results=[item for text,item in catalog_index if all(t in text for t in terms)]
+    start=max(0,offset)
+    return dict(total=len(results),items=results[start:start+min(100,max(1,limit))],orderable=False)
+
+def comparison_menu():
+    for d in dishes.values():
+        r=stores[d['restaurant_id']]
+        if not r['is_open']: continue
+        p=dict(city=r['city'],lat=None,lng=None,diet='nonveg',allergens=[])
+        yield dict(city=r['city'],name=d['name'],restaurant=r['name'],price=d['price'],
+                   eta=detail(p,d).eta_minutes,rating=d['rating'],veg=d['veg_type']=='veg')
+
+demo_menu=tuple(comparison_menu())
+
+@app.get('/india/compare')
+def compare(city:Annotated[str,Query(max_length=50)],budget:Annotated[int,Query(ge=1,le=50000)],
+            people:Annotated[int,Query(ge=1,le=12)]=1,veg:bool=False,
+            sort:Literal['price','eta','rating']='price',q:Annotated[str,Query(max_length=80)]=''):
+    result=[dict(row,total=row['price']*people) for row in demo_menu
+            if row['city'].casefold()==city.strip().casefold() and row['price']*people<=budget
+            and (not veg or row['veg']) and q.strip().casefold() in row['name'].casefold()]
+    result.sort(key=lambda r:(-r['rating'] if sort=='rating' else r[sort],r['price'],r['eta']))
+    return dict(items=result[:6],total=len(result),demo=True)
+
+@app.get('/')
+def home(): return FileResponse('web/index.html')
+app.mount('/web',StaticFiles(directory='web'))
+app.mount('/',remote)

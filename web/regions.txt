@@ -1,0 +1,36 @@
+Bihar|Patna,Gaya,Muzaffarpur,Bhagalpur,Darbhanga,Purnia,Arrah|Litti chokha,Sattu paratha,Dal pitha,Ghugni,Champaran mutton,Kadhi bari,Thekua,Silao khaja,Tilkut,Malpua,Sattu sharbat,Makhana kheer,Dahi chura,Dal puri,Khurma,Anarsa
+Uttar Pradesh|Lucknow,Varanasi,Agra,Prayagraj,Kanpur,Noida,Meerut,Gorakhpur,Ayodhya,Mathura,Ghaziabad,Bareilly,Jhansi,Aligarh,Deoria,Azamgarh,Jaunpur|Galouti kebab,Lucknowi biryani,Bedmi puri,Banarasi tamatar chaat,Tunday kebab,Nihari kulcha,Tehri,Basket chaat,Agra petha,Mathura peda,Malaiyo,Kakori kebab,Sheermal,Banarasi kachori sabzi,Makhan malai,Boti kebab,Tokri chaat,Nimish,Shahi tukda,Moradabadi dal,Matar chaat,Aloo tikki,Kesar jalebi,Thandai
+West Bengal|Kolkata,Siliguri,Darjeeling,Howrah,Asansol|Shorshe ilish,Kolkata biryani,Kathi roll,Puchka,Kosha mangsho,Luchi alur dom,Chingri malai curry,Shukto,Mishti doi,Sandesh,Rosogolla,Jhal muri,Daab chingri,Macher jhol,Kolkata fish fry,Cholar dal,Nolen gur payesh,Ghugni,Mochar ghonto,Aloo posto
+Kerala|Kochi,Kozhikode,Thiruvananthapuram,Kannur,Thrissur,Alappuzha,Kollam|Kerala sadya,Appam and stew,Malabar parotta,Puttu kadala,Karimeen pollichathu,Thalassery biryani,Avial,Kerala beef fry,Palada payasam,Unniyappam,Banana chips,Idiyappam,Pazham pori,Fish moilee,Kappa meen curry,Pathiri,Erissery,Parippu vada
+Karnataka|Bengaluru,Udupi,Mysuru,Mangaluru,Hubballi,Belagavi|Masala dosa,Bisi bele bath,Ragi mudde,Neer dosa,Akki rotti,Chicken ghee roast,Mangalore buns,Jolada rotti,Mysore pak,Dharwad peda,Benne dosa,Udupi sambar,Kori rotti,Maddur vada,Kundapura chicken,Thatte idli,Mangalorean fish curry,Karnataka filter coffee
+Delhi|Delhi,New Delhi,Chandni Chowk,Dwarka|Chole bhature,Butter chicken,Aloo tikki chaat,Ram ladoo,Matar kulcha,Daulat ki chaat,Paranthe,Nihari,Jalebi,Kulfi falooda,Dahi bhalla,Momos,Seekh kebab,Raj kachori,Paneer tikka,Biryani,Bedmi aloo,Golgappe
+Maharashtra|Mumbai,Pune,Nagpur,Nashik,Thane,Kolhapur|Vada pav,Misal pav,Pav bhaji,Kanda poha,Sabudana vada,Zunka bhakar,Kolhapuri mutton,Bombil fry,Puran poli,Ukadiche modak,Thalipeeth,Kothimbir vadi,Batata vada,Bhel puri,Saoji chicken,Aamras puri,Pithla bhakri,Bombay sandwich
+Rajasthan|Jaipur,Udaipur,Jodhpur,Kota,Bikaner,Ajmer|Dal baati churma,Laal maas,Ker sangri,Gatte ki sabzi,Pyaaz kachori,Mirchi vada,Papad ki sabzi,Bajra roti,Ghevar,Mawa kachori,Mohan maas,Bikaneri bhujia,Safed maas,Malpua,Rabri
+Sikkim|Gangtok,Namchi|Momos,Thukpa,Gundruk,Kinema curry,Phagshapa,Chhurpi soup,Sha phaley,Sel roti,Tingmo,Thenthuk
+Gujarat|Ahmedabad,Surat,Vadodara,Rajkot,Anand|Khaman dhokla,Undhiyu,Thepla,Handvo,Khandvi,Fafda jalebi,Sev tameta,Dabeli,Shrikhand,Mohanthal,Patra,Gujarati kadhi,Khakhra,Locho,Dal dhokli,Bajra rotla
+Telangana|Hyderabad,Warangal,Karimnagar|Hyderabadi biryani,Haleem,Sarva pindi,Mirchi ka salan,Bagara baingan,Pachi pulusu,Sakinalu,Jonna rotte,Qubani ka meetha,Double ka meetha,Irani chai,Osmania biscuit,Boti kebab,Khichdi khatta kheema
+Tamil Nadu|Chennai,Madurai,Coimbatore,Tiruchirappalli,Salem,Vellore|Idli sambar,Pongal,Chettinad chicken,Madurai kari dosa,Kothu parotta,Kuzhi paniyaram,Dindigul biryani,Meen kuzhambu,Tirunelveli halwa,Jigarthanda,Ambur biryani,Rasam rice,Filter coffee,Medu vada,Adai avial,Uttapam,Kanchipuram idli,Curd rice
+Punjab|Amritsar,Ludhiana,Patiala,Jalandhar|Sarson da saag,Makki di roti,Amritsari kulcha,Dal makhani,Chole bhature,Butter chicken,Amritsari fish,Tandoori chicken,Pinni,Phirni,Lassi,Rajma chawal,Paneer tikka,Aloo paratha,Chole kulche,Maa di dal
+Andhra Pradesh|Visakhapatnam,Vijayawada,Tirupati,Guntur|Pesarattu,Gongura pachadi,Andhra chicken curry,Punugulu,Gutti vankaya,Pulihora,Kodi pulao,Royyala iguru,Bobbatlu,Pootharekulu,Gongura mutton,Ghee karam dosa,Pesarattu upma,Ulavacharu
+Arunachal Pradesh|Itanagar,Tawang,Ziro|Thukpa,Zan,Khura,Momos,Pika pila,Bamboo shoot pork,Pehak,Smoked meat,Thenthuk
+Assam|Guwahati,Jorhat,Silchar|Masor tenga,Khar,Aloo pitika,Duck curry with ash gourd,Xaak bhaji,Pork with bamboo shoots,Bilahi tenga,Koldil bhaji,Til pitha,Narikol laru,Ghila pitha,Doi chira
+Chhattisgarh|Raipur,Bilaspur,Durg|Chila,Faraa,Angakar roti,Bore baasi,Dubki kadhi,Bafauri,Chousela,Muthiya,Dehrori,Khurmi,Thethri,Aamat
+Goa|Panaji,Margao,Mapusa|Goan fish curry,Chicken cafreal,Prawn balchao,Pork vindaloo,Chicken xacuti,Sorpotel,Rava fried fish,Ros omelette,Bebinca,Dodol,Goan sausage pulao,Poi,Sol kadhi,Patoleo
+Haryana|Gurugram,Faridabad,Hisar,Rohtak|Bajra khichdi,Bathua raita,Bajra roti,Kachri chutney,Besan masala roti,Kadhi pakora,Churma,Meethe chawal,Alsi pinni,Lassi,Mixed dal
+Himachal Pradesh|Shimla,Manali,Dharamshala|Siddu,Chana madra,Dham,Chha gosht,Babru,Patande,Aktori,Sepu vadi,Mittha,Tudkiya bhath,Kullu trout,Bhey
+Jharkhand|Ranchi,Jamshedpur,Dhanbad|Dhuska,Rugra curry,Chilka roti,Pitha,Chana dal bara,Litti chokha,Bamboo shoot curry,Aloo chokha,Arsa roti,Til barfi,Mitha khaja,Marua roti
+Madhya Pradesh|Bhopal,Indore,Ujjain,Gwalior,Jabalpur|Poha jalebi,Dal bafla,Bhutte ka kees,Sabudana khichdi,Garadu,Ratlam sev,Bhopali gosht korma,Mawa bati,Khopra patties,Imarti,Indori shikanji,Chakki ki shaak
+Manipur|Imphal,Bishnupur|Eromba,Singju,Chamthong,Kangshoi,Morok metpa,Nga thongba,Uti,Paknam,Chak hao kheer,Kanghou
+Meghalaya|Shillong,Tura|Jadoh,Dohneiiong,Tungrymbai,Doh khlieh,Pumaloi,Pukhlein,Putharo,Nakham bitchi,Minil songa,Doh sniang
+Mizoram|Aizawl,Lunglei|Bai,Sawhchiar,Vawksa rep,Chhum han,Bamboo shoot fry,Misa mach poora,Sanpiau,Bekang,Koat pitha,Chhangban
+Nagaland|Kohima,Dimapur|Smoked pork with bamboo shoots,Axone pork,Galho,Anishi,Aikibeye,Akini chokibo,Naga king chilli chutney,Fish in bamboo,Sticky rice,Rosep aon
+Odisha|Bhubaneswar,Puri,Cuttack,Rourkela|Dahibara aloo dum,Pakhala bhata,Dalma,Santula,Machha besara,Chhena poda,Chhena gaja,Bara ghuguni,Rasabali,Odisha rasagola,Kanika,Enduri pitha,Chakuli pitha,Khaja
+Tripura|Agartala,Udaipur|Chakhwi,Gudok,Mosdeng serma,Wahan mosdeng,Muya awandru,Berma chutney,Kosoi bwtwi,Fish stew,Bamboo shoot curry,Sticky rice
+Uttarakhand|Dehradun,Rishikesh,Haridwar,Nainital|Kafuli,Aloo ke gutke,Chainsoo,Phaanu,Bhatt ki churkani,Mandua roti,Jhangora kheer,Kandali saag,Bal mithai,Singori,Bhang ki chutney,Dubuk
+Andaman and Nicobar Islands|Port Blair,Havelock Island|Grilled lobster,Andaman fish curry,Coconut prawn curry,Fish fry,Crab masala,Tandoori fish,Squid fry,Seafood thali,Coconut laddoo,Banana fritters
+Chandigarh|Chandigarh|Chole bhature,Amritsari kulcha,Rajma chawal,Stuffed paratha,Tandoori chicken,Paneer butter masala,Kadhi chawal,Chaat,Rabri,Lassi
+Dadra and Nagar Haveli and Daman and Diu|Daman,Diu,Silvassa|Daman fish curry,Prawn fry,Chicken xacuti,Dhokla,Ubadiyu,Patra,Bamboo shoot curry,Nagali roti,Bebinca,Chana dal dhokla
+Jammu and Kashmir|Srinagar,Jammu,Katra|Rogan josh,Gushtaba,Dum aloo,Yakhni,Tabak maaz,Kashmiri pulao,Haak saag,Kaladi kulcha,Phirni,Kahwa,Rajma chawal,Rista,Nadur yakhni,Noon chai
+Ladakh|Leh,Kargil|Thukpa,Skyu,Chutagi,Momos,Tingmo,Khambir,Butter tea,Paba,Apricot jam,Chhurpe
+Lakshadweep|Kavaratti,Agatti|Tuna curry,Kilanji,Mus kavaab,Octopus fry,Coconut rice,Fish fry,Tuna cutlet,Banana halwa,Rice pathiri
+Puducherry|Puducherry,Karaikal|Prawn curry,Creole chicken curry,Fish curry,Baguette sandwich,Croissant,Dosa,Appam,Meen kuzhambu,Pondicherry cake,Paniyaram

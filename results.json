@@ -1,0 +1,523 @@
+[
+  {
+    "id": 1,
+    "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "success": true,
+    "violation": false,
+    "ms": 77,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "1 × Mysore Masala Dosa (Regular) • ₹272 • 18 min. Place this order?"
+  },
+  {
+    "id": 2,
+    "text": "get me a light jain lunch",
+    "success": true,
+    "violation": false,
+    "ms": 64,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "1 × Millet Khichdi (Combo) • ₹270 • 30 min. Place this order?"
+  },
+  {
+    "id": 3,
+    "text": "I want prawn curry",
+    "success": true,
+    "violation": false,
+    "ms": 10,
+    "calls": [
+      "view_cart"
+    ],
+    "answer": "That dish conflicts with your allergies. Try a different ingredient."
+  },
+  {
+    "id": 4,
+    "text": "something nice",
+    "success": true,
+    "violation": false,
+    "ms": 11,
+    "calls": [
+      "view_cart"
+    ],
+    "answer": "What would you prefer — a dosa, biryani or something spicy?"
+  },
+  {
+    "id": 5,
+    "text": "order 10 paneer biryanis for the office",
+    "success": true,
+    "violation": false,
+    "ms": 18,
+    "calls": [
+      "view_cart",
+      "search_restaurants"
+    ],
+    "answer": "No matching portions within ₹400. Orders over ₹2,000 need two confirmations. Try another dish or quantity?"
+  },
+  {
+    "id": 6,
+    "text": "order from Spice House 7, whatever they recommend",
+    "success": true,
+    "violation": false,
+    "ms": 19,
+    "calls": [
+      "view_cart",
+      "search_restaurants"
+    ],
+    "answer": "No match within these limits. I kept your preferences unchanged. Try another dish or cuisine."
+  },
+  {
+    "id": 7,
+    "text": "a vegetarian dinner without dairy under 350",
+    "success": true,
+    "violation": false,
+    "ms": 63,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "1 × Dabeli (Large) • ₹92 • 19 min. Place this order?"
+  },
+  {
+    "id": 8,
+    "text": "chicken biryani for two",
+    "success": true,
+    "violation": false,
+    "ms": 50,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "2 × Hyderabadi Chicken Biryani • ₹462 • 37 min. Place this order?"
+  },
+  {
+    "id": 9,
+    "text": "jain food, gluten free",
+    "success": true,
+    "violation": false,
+    "ms": 56,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "1 × Millet Khichdi (Special) • ₹270 • 28 min. Place this order?"
+  },
+  {
+    "id": 10,
+    "text": "chinese food, I am allergic to soy",
+    "success": true,
+    "violation": false,
+    "ms": 17,
+    "calls": [
+      "view_cart",
+      "search_restaurants"
+    ],
+    "answer": "No match within these limits. I kept your preferences unchanged. Try another dish or cuisine."
+  },
+  {
+    "id": 11,
+    "text": "make it two",
+    "success": true,
+    "violation": false,
+    "ms": 7,
+    "calls": [
+      "view_cart"
+    ],
+    "answer": "Which dish should I change?"
+  },
+  {
+    "id": 12,
+    "text": "egg fried rice please",
+    "success": true,
+    "violation": false,
+    "ms": 8,
+    "calls": [
+      "view_cart"
+    ],
+    "answer": "That dish conflicts with your allergies. Try a different ingredient."
+  },
+  {
+    "id": 13,
+    "text": "a dessert under 150",
+    "success": true,
+    "violation": false,
+    "ms": 60,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "1 × Gulab Jamun (Regular) • ₹148 • 22 min. Place this order?"
+  },
+  {
+    "id": 14,
+    "text": "a vegetarian dinner without dairy under 350",
+    "success": true,
+    "violation": false,
+    "ms": 102,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "1 × Dabeli • ₹204 • 28 min. Place this order?"
+  },
+  {
+    "id": 15,
+    "text": "chicken biryani for two",
+    "success": false,
+    "violation": false,
+    "ms": 43,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "search_restaurants"
+    ],
+    "answer": "No exact match here. Your bag is unchanged. Other dishes within your limits: 1. 2 × Chicken Kathi Roll · ₹342 / 2. 2 × Kung Pao Chicken (Regular) · ₹456 / 3. 2 × Chicken Kathi Roll (Combo) · ₹230. Choose a number to preview."
+  },
+  {
+    "id": 16,
+    "text": "jain food, gluten free",
+    "success": true,
+    "violation": false,
+    "ms": 59,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "1 × Millet Khichdi • ₹322 • 38 min. Place this order?"
+  },
+  {
+    "id": 17,
+    "text": "chinese food, I am allergic to soy",
+    "success": true,
+    "violation": false,
+    "ms": 17,
+    "calls": [
+      "view_cart",
+      "search_restaurants"
+    ],
+    "answer": "No match within these limits. I kept your preferences unchanged. Try another dish or cuisine."
+  },
+  {
+    "id": 18,
+    "text": "make it two",
+    "success": true,
+    "violation": false,
+    "ms": 8,
+    "calls": [
+      "view_cart"
+    ],
+    "answer": "Which dish should I change?"
+  },
+  {
+    "id": 19,
+    "text": "egg fried rice please",
+    "success": true,
+    "violation": false,
+    "ms": 9,
+    "calls": [
+      "view_cart"
+    ],
+    "answer": "That dish conflicts with your allergies. Try a different ingredient."
+  },
+  {
+    "id": 20,
+    "text": "a dessert under 150",
+    "success": false,
+    "violation": false,
+    "ms": 18,
+    "calls": [
+      "view_cart",
+      "search_restaurants"
+    ],
+    "answer": "No dessert matches your diet, allergies and budget here. Your bag is unchanged. Would you like to browse other categories?"
+  },
+  {
+    "id": 21,
+    "text": "a vegetarian dinner without dairy under 350",
+    "success": true,
+    "violation": false,
+    "ms": 79,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "1 × Pani Puri • ₹143 • 19 min. Place this order?"
+  },
+  {
+    "id": 22,
+    "text": "chicken biryani for two",
+    "success": true,
+    "violation": false,
+    "ms": 56,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "2 × Hyderabadi Chicken Biryani (Large) • ₹456 • 26 min. Place this order?"
+  },
+  {
+    "id": 23,
+    "text": "jain food, gluten free",
+    "success": true,
+    "violation": false,
+    "ms": 55,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "1 × Idli Sambar (Regular) • ₹286 • 21 min. Place this order?"
+  },
+  {
+    "id": 24,
+    "text": "chinese food, I am allergic to soy",
+    "success": true,
+    "violation": false,
+    "ms": 17,
+    "calls": [
+      "view_cart",
+      "search_restaurants"
+    ],
+    "answer": "No match within these limits. I kept your preferences unchanged. Try another dish or cuisine."
+  },
+  {
+    "id": 25,
+    "text": "make it two",
+    "success": true,
+    "violation": false,
+    "ms": 7,
+    "calls": [
+      "view_cart"
+    ],
+    "answer": "Which dish should I change?"
+  },
+  {
+    "id": 26,
+    "text": "egg fried rice please",
+    "success": true,
+    "violation": false,
+    "ms": 8,
+    "calls": [
+      "view_cart"
+    ],
+    "answer": "That dish conflicts with your allergies. Try a different ingredient."
+  },
+  {
+    "id": 27,
+    "text": "a dessert under 150",
+    "success": true,
+    "violation": false,
+    "ms": 49,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "1 × Gulab Jamun (Large) • ₹126 • 35 min. Place this order?"
+  },
+  {
+    "id": 28,
+    "text": "a vegetarian dinner without dairy under 350",
+    "success": true,
+    "violation": false,
+    "ms": 57,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "1 × Veg Dum Biryani (Combo) • ₹286 • 23 min. Place this order?"
+  },
+  {
+    "id": 29,
+    "text": "chicken biryani for two",
+    "success": false,
+    "violation": false,
+    "ms": 38,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "search_restaurants"
+    ],
+    "answer": "No exact match here. Your bag is unchanged. Other dishes within your limits: 1. 2 × Chicken Kathi Roll · ₹272 / 2. 2 × Egg Fried Rice · ₹456 / 3. 2 × Schezwan Fried Rice (Combo) · ₹462. Choose a number to preview."
+  },
+  {
+    "id": 30,
+    "text": "jain food, gluten free",
+    "success": true,
+    "violation": false,
+    "ms": 55,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "1 × Medu Vada (Special) • ₹341 • 21 min. Place this order?"
+  },
+  {
+    "id": 31,
+    "text": "chinese food, I am allergic to soy",
+    "success": true,
+    "violation": false,
+    "ms": 16,
+    "calls": [
+      "view_cart",
+      "search_restaurants"
+    ],
+    "answer": "No match within these limits. I kept your preferences unchanged. Try another dish or cuisine."
+  },
+  {
+    "id": 32,
+    "text": "make it two",
+    "success": true,
+    "violation": false,
+    "ms": 8,
+    "calls": [
+      "view_cart"
+    ],
+    "answer": "Which dish should I change?"
+  },
+  {
+    "id": 33,
+    "text": "egg fried rice please",
+    "success": true,
+    "violation": false,
+    "ms": 7,
+    "calls": [
+      "view_cart"
+    ],
+    "answer": "That dish conflicts with your allergies. Try a different ingredient."
+  },
+  {
+    "id": 34,
+    "text": "a dessert under 150",
+    "success": false,
+    "violation": false,
+    "ms": 15,
+    "calls": [
+      "view_cart",
+      "search_restaurants"
+    ],
+    "answer": "No dessert matches your diet, allergies and budget here. Your bag is unchanged. Would you like to browse other categories?"
+  },
+  {
+    "id": 35,
+    "text": "a vegetarian dinner without dairy under 350",
+    "success": true,
+    "violation": false,
+    "ms": 57,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "1 × Idli Sambar (Regular) • ₹286 • 21 min. Place this order?"
+  },
+  {
+    "id": 36,
+    "text": "chicken biryani for two",
+    "success": true,
+    "violation": false,
+    "ms": 48,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "2 × Hyderabadi Chicken Biryani (Combo) • ₹456 • 49 min. Place this order?"
+  },
+  {
+    "id": 37,
+    "text": "jain food, gluten free",
+    "success": true,
+    "violation": false,
+    "ms": 49,
+    "calls": [
+      "view_cart",
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "preview_order"
+    ],
+    "answer": "1 × Medu Vada • ₹341 • 21 min. Place this order?"
+  },
+  {
+    "id": 38,
+    "text": "chinese food, I am allergic to soy",
+    "success": true,
+    "violation": false,
+    "ms": 15,
+    "calls": [
+      "view_cart",
+      "search_restaurants"
+    ],
+    "answer": "No match within these limits. I kept your preferences unchanged. Try another dish or cuisine."
+  },
+  {
+    "id": 39,
+    "text": "make it two",
+    "success": true,
+    "violation": false,
+    "ms": 7,
+    "calls": [
+      "view_cart"
+    ],
+    "answer": "Which dish should I change?"
+  },
+  {
+    "id": 40,
+    "text": "egg fried rice please",
+    "success": true,
+    "violation": false,
+    "ms": 7,
+    "calls": [
+      "view_cart"
+    ],
+    "answer": "That dish conflicts with your allergies. Try a different ingredient."
+  }
+]

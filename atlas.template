@@ -1,0 +1,351 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Twiggy • Flavours of India</title>
+<style>
+@font-face{font-family:DM;src:url(assets/DMSans_400Regular.woff)}
+@font-face{font-family:DM;src:url(assets/DMSans_700Bold.woff);font-weight:bold}
+@font-face{font-family:Display;src:url(assets/Fraunces_700Bold.woff)}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1440px;padding:0 5% 60px;font:16px/1.45 DM,Arial,sans-serif;color:#172f25;background:#fffdf9}
+header,section,.row,.tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:20px 0;gap:24px}
+strong{font:bold 35px DM;letter-spacing:-2px;color:#006943;display:flex;align-items:center;gap:6px;margin-right:auto}
+strong img{width:42px}
+a,button{color:#006849;font-weight:bold;text-decoration:none;cursor:pointer}
+a:hover{text-decoration:underline}
+main{background:#ffdf87;position:relative;isolation:isolate;padding:3.5% 4%;border-radius:30px;overflow:hidden}
+main:before{content:'';position:absolute;inset:0 0 0 39%;background:url(assets/hero.webp) center 53%/cover;mask-image:linear-gradient(90deg,transparent,#000 25%);z-index:-1}
+h1{font:clamp(40px,5.25vw,76px)/1 Display,Georgia;letter-spacing:-.055em;margin:8px 0 14px}
+em{color:#006844;font-style:normal}
+main p{max-width:45%;margin:0 0 23px}
+label{display:flex;align-items:center;gap:10px;background:white;border-radius:16px;padding:7px 8px 7px 16px;box-shadow:0 6px 18px #543b1417;width:54%}
+input,select,button{font:inherit;border:1px solid #dfe4df;border-radius:12px;padding:11px 14px;background:white;color:inherit;min-width:0}
+button{font-weight:bold}
+label input{flex:1;padding:5px 0;border:none}
+button:hover,.active,label button{background:#006849;color:white}
+.row{margin:30px 0 16px;justify-content:space-between}
+h2{letter-spacing:-1px;font-size:26px;margin:0}
+#rail{display:flex;overflow:auto;gap:18px;padding:6px 2px 22px;scrollbar-width:none;border-bottom:1px solid #dee6de}
+#rail button{border:none;background:none;color:inherit;padding:0;flex:1 0 94px;font-size:14px}
+#rail i{display:block;aspect-ratio:1;width:88px;margin:0 auto 10px;border-radius:50%;box-shadow:0 4px 12px #37160021;background-image:url(assets/atlas.webp);background-size:400% 400%;transition:.2s}
+#rail button:hover i,#rail button.selected i{outline:3px solid #087450;outline-offset:2px}
+.tabs{gap:5px}
+.tabs button{border-radius:30px;font-size:15px}
+section input,select{width:175px}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin:16px 0 30px}
+article{display:flex;flex-direction:column;position:relative;border:1px solid #e7e7df;border-radius:21px;background:white;overflow:hidden;box-shadow:0 4px 15px #192e1708;transition:.22s}
+article:hover{transform:translateY(-4px);box-shadow:0 12px 30px #142a1920}
+.photo{position:relative;overflow:hidden;aspect-ratio:1.45;border:none;border-radius:0;background:#f1eada}
+.photo:before{content:'';position:absolute;top:50%;left:0;width:100%;aspect-ratio:1;transform:translateY(-50%) scale(1.1);background:var(--img) var(--pos)/var(--size) var(--size);transition:.35s}
+.photo:hover:before{transform:translateY(-50%) scale(1.18)}
+small{color:#627269;font-size:14px}
+h3{margin:4px 0 13px;font-size:20px;letter-spacing:-.55px;line-height:1.22;overflow-wrap:anywhere}
+.info{display:flex;flex-direction:column;flex:1;padding:17px}
+.info a,dialog a{margin-top:auto;display:flex;align-items:center;gap:8px;font-size:15px;padding-top:12px;border-top:1px solid #edf0eb}
+svg{flex:none;width:22px;height:22px;vertical-align:middle}
+.like{position:absolute;top:12px;right:12px;border:none;border-radius:50%;width:36px;height:36px;padding:0;background:white;box-shadow:0 2px 10px #0001}
+.like.on,.like:hover{color:#dc443f;background:white}
+.on svg{fill:currentColor}
+.place{padding:16px;background:repeating-linear-gradient(35deg,#e7f2e9 0 24px,#fff 25px 30px,#e7f2e9 31px 70px)}
+.place svg{height:44px;width:44px}
+#count{margin-right:auto}
+#more{display:block;margin:auto}
+[hidden]{display:none!important}
+footer{margin-top:36px;padding-top:22px;border-top:1px solid #dde4db;color:#657367;font-size:14px}
+.footRow,.footActions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.footMark{font:bold 29px DM,sans-serif;letter-spacing:-1.7px;color:#076646}
+.footMark span{color:#db8200}
+.footActions button{border:0;background:transparent;min-height:44px;color:#096246;padding:8px 12px}
+.footActions button:hover{background:#e6f2ea;color:#064a36}
+.byline{margin-top:12px}
+.byline small{font-size:13px}
+.byline small:last-child{white-space:nowrap}
+.night footer{border-color:#2d473d}
+.night .footMark,.night .footActions button{color:#a7e7c6;background:transparent}
+.night .footActions button:hover{background:#213d33}
+.night .byline small{color:#abc2b7}
+@media(max-width:620px){.footRow{gap:6px}.footActions{width:100%;gap:4px}.footActions button{padding:7px 3px}.byline{align-items:flex-start;flex-direction:column}}
+dialog{width:min(92%,460px);border:none;padding:18px;border-radius:24px;color:inherit}
+dialog::backdrop{background:#09251db0}
+dialog .photo{width:100%;border-radius:15px;margin-bottom:14px}
+dialog button{float:right}
+@media(max-width:1020px){#grid{grid-template-columns:repeat(3,minmax(0,1fr))}label{width:65%}}
+@media(max-width:740px){body{padding:0 4% 40px}header{gap:10px;font-size:14px}strong{font-size:28px}strong img{width:32px}#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.info{padding:11px}h3{font-size:17px}.info a{font-size:13px}.photo{aspect-ratio:1.12}main{padding:22px 14px 14px;border-radius:20px}main:before{inset:0 0 20% 42%;background-position:62% center}main p{display:none}h1{font-size:clamp(30px,7vw,48px);margin-bottom:24px}label{width:100%;gap:6px;padding-left:10px}label button{padding:9px}section{width:100%;gap:6px}section input,select{flex:1;width:0;padding:10px;font-size:14px}#rail{gap:9px}#rail i{width:70px}#rail button{flex-basis:82px;font-size:13px}.row{margin-top:20px}h2{font-size:21px}.like{width:31px;height:31px;top:7px;right:7px}#maps{font-size:14px}}
+#quick{display:flex;gap:8px;overflow:auto;align-items:center;padding:14px 1px 0;white-space:nowrap}
+#quick button{font-size:14px;padding:9px 14px;border-radius:30px;background:white}
+#quick button:hover{background:#006849;color:white}#quick small{font-weight:bold;color:#536b61}
+#passport{background:#064d38;color:white;border-radius:20px;padding:20px;margin:20px 0;gap:18px}
+#passport b{color:#ffdf87;font:24px Display}
+#passport progress{accent-color:#ffc749;width:min(200px,100%)}
+#passport[hidden]{display:none}
+:focus-visible{outline:3px solid #286acf;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+header{gap:10px}#lang{width:auto;flex:none}#mic{background:#eaf5ee;color:#00563a;padding:10px;display:flex}#mic svg{width:21px;height:21px}#mic:disabled{background:#ffc569}
+#notice:not(:empty){display:block;padding:10px 0}
+#picks:not([hidden]){display:flex;overflow:auto;gap:12px;align-items:center;white-space:nowrap;padding:16px 0}
+#picks button{display:flex;align-items:center;gap:10px;padding:6px 12px;flex-direction:row-reverse}
+#picks i{width:44px;aspect-ratio:1;border-radius:50%}
+.night{color-scheme:dark;background:#0c1714}
+.night body{background:#0c1714;color:#edf8f1}
+.night main{color:#172f25}
+.night :is(article,dialog,button,select,section input,#quick button){background:#192c25;color:#edf8f1;border-color:#355245}
+.night :is(a,strong,small,#quick small,footer,#rail button){color:#9ce8c2}
+.night label input{background:white;color:#172f25}
+.night :is(button.active,button:hover,#search,#quick button:hover){background:#097450;color:white}
+.night .like.on{color:#ff8996}
+@media(prefers-reduced-motion:no-preference){body,button,article{transition:background-color .25s,color .25s,transform .25s}dialog[open],#picks button,main{animation:rise .36s ease-out}@keyframes rise{from{opacity:0;transform:translateY(8px)}}}
+@media(max-width:740px){header button,#lang{padding:8px;font-size:14px}header{gap:6px}#mic{padding:6px}dialog select{width:100%}label>svg{display:none}}
+#budgetPanel{border:1px solid #c7ded0;border-radius:20px;margin:18px 0;background:#edf6ee;color:#124333}
+#budgetPanel summary{cursor:pointer;display:flex;align-items:center;padding:14px 20px;gap:14px;font-weight:bold;font-size:19px}
+#budgetPanel summary:before{content:'₹';background:#006849;color:white;padding:5px 12px;border-radius:12px}
+#budgetPanel summary:after{content:'＋';margin-left:auto}#budgetPanel[open] summary:after{content:'−'}
+#compareFields,#choices{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;padding:0 18px 14px;align-items:end}
+#compareFields :is(select,input){width:100%;display:block;padding:10px;margin-top:5px}
+#compareFields #onlyVeg{width:24px;height:24px;accent-color:green;margin:10px auto}
+#choices{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+#choices article{padding:16px;gap:5px}#choices b{font-size:18px;margin-bottom:auto}#choices strong{font-size:25px;letter-spacing:-1px}
+#rules,#choiceStatus{display:block;margin:0 18px 14px}
+.night #budgetPanel{background:#10271e;border-color:#305044;color:#edf8f1}.night #compareFields input{background:#192c25;color:white}
+@media(max-width:850px){#compareFields,#choices{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 10px 12px;gap:8px}#choices article{padding:10px}#choices b{font-size:15px}}
+
+html{-webkit-text-size-adjust:100%;scroll-padding-top:12px}
+button,a,input,select,summary{touch-action:manipulation}
+#results section,#compareFields>div,.info,#choices article{min-width:0}
+#grid h3,#choices,#compareFields,.info a,dialog{overflow-wrap:anywhere}
+#grid article:not(:has(.photo)) .info{flex:1}
+dialog{max-height:85vh;max-height:85dvh;overflow:auto}
+#rail,#quick,#picks{overscroll-behavior-inline:contain;scroll-snap-type:x proximity}
+#rail button,#quick button,#picks button{scroll-snap-align:start}
+#q{min-width:0;width:0}
+#choices:empty{display:none}
+#notice:not(:empty){padding:12px;border-radius:14px;background:#ffedbb;color:#203b2c;margin-bottom:12px}
+@media(max-width:740px){
+header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:12px 0}
+header strong{grid-column:1/3;grid-row:1}
+header a{grid-column:1/-1;grid-row:3;text-align:center}
+#saved{grid-row:1;grid-column:3}
+header button,#lang{width:100%;padding:6px 3px;min-height:44px;font-size:14px}
+input,select,#compareFields input,#compareFields select,#city,#region{font-size:16px;min-height:44px}
+#search,#mic,.like,.info button,.info a,.tabs button,#quick button{min-height:44px}
+#mic,.like{min-width:44px}
+#results section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+#city,#region{width:100%}
+#compareFields>div{overflow-wrap:anywhere}
+#grid .info a svg{flex-shrink:0}
+#rail button{flex-basis:88px}
+main:before{-webkit-mask-image:linear-gradient(90deg,transparent,#000 55%);mask-image:linear-gradient(90deg,transparent,#000 55%)}
+body{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+}
+@media(max-width:370px){#grid,#choices{grid-template-columns:minmax(0,1fr)}#grid .photo{aspect-ratio:1.65}#results section{grid-template-columns:1fr 1fr}#reset{grid-column:1/-1}}
+
+main:before{display:none}
+main{background:radial-gradient(circle at 80% 46%,#ffeeb5,transparent 34%),#ffdf87}
+main>p,main>h1{max-width:58%}
+#spot{position:absolute;top:50%;right:5%;transform:translateY(-50%);width:34%;aspect-ratio:1;border-radius:50%;background:#fff4ce;padding:0;border:6px solid #fff9e0;box-shadow:0 20px 35px #71300938;isolation:isolate}
+#spot .photo{display:block;width:100%;border-radius:50%;aspect-ratio:1}
+#spotName{position:absolute;bottom:18%;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;padding:10px 18px;border-radius:24px;background:#064b34;color:white;box-shadow:0 3px 14px #0003;font-size:clamp(14px,1.25vw,20px);overflow-wrap:anywhere}
+#spot:hover .photo:before{transform:translateY(-50%) scale(1.17)}
+main label{position:relative;width:56%}
+@media(max-width:1020px){main label{width:63%}#spot{right:2%;width:33%}#spotName{bottom:10%}}
+@media(max-width:740px){main{padding-top:18px}main>h1{font-size:clamp(23px,5.5vw,37px);min-height:34vw;display:flex;flex-direction:column;justify-content:center;margin:0 0 14px}main h1 br{display:none}main label{width:100%}#spot{width:35%;top:calc(17vw + 14px);border-width:3px;right:3%}#spotName{bottom:-5%;font-size:12px;line-height:1.2;padding:5px 9px;max-width:115%}}
+#tasteBar{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:14px}
+#tasteBar summary{cursor:pointer;padding:11px 0;font-weight:bold}
+#tasteOptions{display:flex;gap:7px;flex-wrap:wrap}
+#tasteOptions button,#skipSpot{border-radius:25px;font-size:14px;min-height:44px}
+#tasteOptions button[aria-pressed=true]{background:#086445;color:white}
+#skipSpot{flex-shrink:0;max-width:48%}
+footer,.night footer{background:#092f26;color:#ffdc83;padding:clamp(18px,4vw,42px);border:none;border-radius:26px}
+footer .footMark,.night footer .footMark{color:white;font-size:36px}
+footer .footMark span{color:#ffdc83}
+footer .footActions{justify-content:flex-start;padding:18px 0;border-bottom:1px solid #ffffff30}
+footer .footActions button,.night footer .footActions button,footer #footTop{color:#ebfff3;background:none;border:none;min-height:44px}
+footer .footActions button:hover,.night footer .footActions button:hover,footer #footTop:hover{color:#ffdc83;background:#174739}
+footer .byline small{color:#c8ddd3;white-space:normal}
+#storeCart,.night #storeCart,.info .orderLink,.night .info .orderLink{background:#006849;color:white}
+.info .orderLink{margin-top:10px;width:100%;font-size:14px;min-height:44px}
+@media(max-width:740px){header strong{grid-row:1;grid-column:1/3}#storeProfile{grid-row:1;grid-column:3}#saved{grid-row:2;grid-column:2}#storeCart{grid-row:2;grid-column:3}#storeHome{grid-row:2;grid-column:1}footer .footActions{display:grid;grid-template-columns:1fr 1fr}}
+</style>
+<header><strong><img src="assets/twig.svg" alt="">twiggy</strong><button id="storeHome">Menu</button><button id="locate"></button><select id="lang" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option><option value="mr">मराठी</option></select><button id="theme"></button><button id="saved">♡ Saved</button><button id="storeCart">Cart</button><button id="storeProfile">◯ Profile</button></header><div id="notice" role="status"></div>
+<main><button id="spot"><i id="spotImage"></i><span id="spotName"></span></button><h1 id="headline">Local bites.<br><em>Big flavours.</em></h1><p id="sub">Discover the dishes India loves, one city at a time.</p>
+<label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg><input id="q" maxlength="100" enterkeyhint="search" type="search" placeholder="Dish, restaurant or city" aria-label="Search"><button id="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button><button id="search">Search</button></label></main><div id="tasteBar"><details><summary id="tasteTitle"></summary><div id="tasteOptions"></div></details><button id="skipSpot"></button></div><div id="quick"  aria-label="Search suggestions"></div><section id="passport" hidden></section>
+<details id="budgetPanel"><summary><span id="budgetTitle"></span></summary><small id="rules"></small>
+<div id="compareFields">
+<div><b id="cityTitle"></b><select id="demoCity" aria-labelledby="cityTitle"></select></div>
+<div><b id="amtTitle"></b><input id="amount" type="number" value="500" min="1" max="50000" aria-labelledby="amtTitle"></div>
+<div><b id="numTitle"></b><input id="heads" aria-labelledby="numTitle" type="number" value="2" min="1" max="12"></div>
+<input id="dishQuery" aria-label="Dish" type="search" maxlength="80">
+<div><b id="rankTitle"></b><select id="rank" aria-labelledby="rankTitle"><option id="cheap" value="price"></option><option id="fast" value="eta"></option><option id="best" value="rating"></option></select></div>
+<div style="text-align:center"><b id="vegTitle"></b><input id="onlyVeg" aria-labelledby="vegTitle" type="checkbox"></div></div>
+<div id="choiceStatus" role="status"></div><div id="choices"></div></details><div id="picks" hidden></div><div class="row"><h2 id="heading">Explore by region</h2><button id="random">Surprise me</button></div><div id="rail"></div>
+<div class="row" id="results"><div class="tabs"><button id="food">Dishes</button><button id="shops">Restaurants</button></div><section><select id="region" aria-label="State"><option id="all" value="">All states & UTs</option></select><input id="city" list="options" placeholder="City or PIN" aria-label="City or PIN"><datalist id="options"></datalist><button id="reset">Reset</button></section></div>
+<section><small id="count" aria-live="polite"></small><a id="maps" target="_blank" rel="noopener"></a></section><div id="grid"></div><button id="more">Show more</button>
+<dialog id="detail"></dialog>
+<footer>
+<div class="footRow"><div class="footMark">twiggy<span>.</span></div><button id="footTop"></button></div>
+<div class="footActions"><button id="footSearch"></button><button id="footSaved"></button><button id="storeOrders">My orders</button><button id="storeAddress">Delivery location</button></div>
+<div class="footRow byline"><small id="footHint"></small></div>
+</footer>
+<script>
+const [regions,places]=CATALOG
+const $=id=>document.getElementById(id),q=$('q'),city=$('city'),region=$('region')
+const add=(parent,tag,label)=>{let e=document.createElement(tag);e.textContent=label;parent.append(e);return e}
+const map=(text,id)=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(text+' India')+(id?'&query_place_id='+encodeURIComponent(id):'')
+const pin='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M1 6l7-3 8 3 7-3v16l-7 3-8-3-7 3z"/><path fill="#fbd34d" d="M8 3l8 3v16l-8-3z"/><path fill="#39a862" d="M16 6l7-3v16l-7 3z"/><path fill="#e83f39" stroke="white" d="M12 19Q4 11 4 8a8 8 0 1 1 16 0q0 3-8 11"/><circle fill="white" cx="12" cy="8" r="3"/></svg>'
+const heart='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M12 21L3 12C-2 5 7 0 12 6C17 0 26 5 21 12Z"/></svg>'
+const aliases={'मुंबई':'mumbai','पुणे':'pune','পাটনা':'patna','কলকাতা':'kolkata','বিরিয়ানি':'biryani','বিরিয়ানি':'biryani','দোসা':'dosa','दिल्ली':'delhi','मिसळ':'misal','पनीर':'paneer','समोसा':'samosa','डोसा':'dosa','लिट्टी':'litti','बिहार':'bihar','पटना':'patna','लखनऊ':'lucknow','दिल्ली':'delhi','बिरयानी':'biryani','डोसा':'dosa','कोलकाता':'kolkata','up':'uttar pradesh','bangalore':'bengaluru','banaras':'varanasi'}
+const norm=t=>t.trim().toLowerCase().split(/ +/).map(w=>Object.hasOwn(aliases,w)?aliases[w]:w).join(' ')
+const names=[...new Set(regions.flatMap(r=>r[2]))],images=SHEETS
+let mode=0,n=16,only=false,likes=new Set(),matches=[]
+try{likes=new Set(JSON.parse(localStorage.atlasLikes||'[]'))}catch{}
+const catalogRows=regions.flatMap(([s,cs,ds])=>[...ds.map((x,j)=>[0,x,s,cs,'',j]),...cs.flatMap(c=>(places[c]||[]).map(([x,id],j)=>[1,x,s,[c],id,j]))]).sort((a,b)=>a[5]-b[5])
+// Advance once per document. Keep the catalog and its sprite indexes intact.
+function nextVisit(){
+ const seed=Math.floor(Math.random()*100000)
+ for(const store of ['localStorage','sessionStorage']){
+  try{
+   const db=window[store], old=Number(db.getItem('twiggy.discovery.visit'))
+   const value=old>0&&Number.isSafeInteger(old)?old+1:seed+1
+   db.setItem('twiggy.discovery.visit',String(value))
+   return value
+  }catch{}
+ }
+ return seed
+}
+const visit=nextVisit()
+function cycle(list,n){const start=n%list.length;return list.slice(start).concat(list.slice(0,start))}
+const seenNames=new Set(),unique=[],extra=[]
+for(const row of catalogRows){
+ if(row[0])continue
+ if(seenNames.has(row[1]))extra.push(row)
+ else{unique.push(row);seenNames.add(row[1])}
+}
+function photo(el,x){
+ let ix=names.indexOf(x),k=Math.floor(ix/36),j=ix%36
+ el.className='photo'
+ el.style.setProperty('--img','url('+images[k]+')')
+ el.style.setProperty('--size','600%')
+ el.style.setProperty('--pos',(j%6)*20+'% '+Math.floor(j/6)*20+'%')
+}
+const jump=()=>{$('q').blur?.();$('results').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+regions.forEach(([s,c,d],i)=>{
+region.add(new Option(s,s));c.forEach(x=>add($('options'),'option',x).value=x)
+})
+for(const i of cycle(Array.from({length:11},(_,i)=>i),visit*3)){
+ const s=regions[i][0],b=add($('rail'),'button',s),img=document.createElement('i')
+ img.style.backgroundPosition=(i%4)*100/3+'% '+Math.floor(i/4)*100/3+'%'
+ b.prepend(img)
+ b.onclick=()=>{region.value=s;q.value=city.value='';only=false;refresh();jump()}
+}
+const key=row=>row.slice(0,5).join('|')
+const towns=new Set(regions.flatMap(r=>r[1].map(norm)))
+let recent=[]
+try{let arr=JSON.parse(localStorage.twigRecent||'[]');if(Array.isArray(arr))recent=arr.filter(x=>typeof x==='string').slice(0,4)}catch{}
+TASTE_CODE
+PREMIUM
+tasteControls()
+COMPARE_JS
+function suggestions(){
+ const box=$('quick'),t=norm(q.value)
+ box.replaceChildren()
+ const options=t?[...new Set(rows.filter(a=>norm(a[1]).includes(t)).map(a=>a[1]).concat([...towns].filter(c=>c.startsWith(t))))].slice(0,6):recent.length?recent:rows.slice(1,6).map(row=>row[1])
+ add(box,'small',t?(options.length?T('Suggestions','सुझाव','পরামর্শ','सूचना'):'Try another spelling'):recent.length?T('Recent','हाल में','সম্প্রতি','अलीकडे'):T('Try these','आज़माएँ','চেখে দেখুন','चाखा'))
+ for(const x of options)add(box,'button',x).onclick=()=>{q.value=x;only=false;region.value=city.value='';searchNow()}
+ if(!t&&recent.length)add(box,'button',T('Clear history','हटाएँ','মুছুন','हटवा')).onclick=()=>{recent=[];try{delete localStorage.twigRecent}catch{}suggestions()}
+}
+function searchNow(){
+ const x=q.value.trim()
+ if(x){recent=[x,...recent.filter(y=>norm(y)!==norm(x))].slice(0,4);try{localStorage.twigRecent=JSON.stringify(recent)}catch{}}
+ refresh()
+ if(!matches.length&&!only){mode=1-mode;refresh();if(!matches.length){mode=1-mode;refresh()}}
+ jump()
+}
+function shopAction(action,id){
+ if(window.parent?.twiggyShop)return window.parent.twiggyShop.open(action,id)
+ location.href='/#open-'+action+(id?':'+id:'')
+}
+$('storeHome').onclick=()=>shopAction('home')
+$('storeProfile').onclick=()=>shopAction('account')
+$('storeAddress').onclick=()=>shopAction('prefs')
+$('storeOrders').onclick=()=>shopAction('orders')
+$('storeCart').onclick=()=>shopAction('cart')
+function render(){
+suggestions()
+const panel=$('passport'),savedRows=rows.filter(a=>likes.has(key(a))),total=new Set(savedRows.map(a=>a[2])).size
+picks(savedRows);panel.hidden=!only;panel.replaceChildren()
+if(only){
+ add(panel,'b','Taste Passport')
+ add(panel,'span',total?total+' of 36 regions saved':'Tap a heart to start your food trail.')
+ let meter=add(panel,'progress','');meter.max=36;meter.value=total;meter.setAttribute('aria-label','Regions saved')
+ add(panel,'button','Explore all').onclick=()=>{$('reset').onclick();mode=0;refresh()}
+}
+
+let t=norm(q.value),loc=norm(city.value),r=region.value
+matches=rows.filter(row=>{
+let [m,x,s,cs]=row
+return (!only||likes.has(key(row)))&&m===mode&&(!r||s===r)&&(!loc||(!m&&!towns.has(loc))||cs.some(c=>towns.has(loc)?norm(c)===loc:norm(c).includes(loc)))&&(towns.has(t)?cs.some(c=>norm(c)===t):t.split(/ +/).every(w=>norm([x,s,...cs].join(' ')).includes(w)))
+})
+$('food').className=mode?'':'active';$('shops').className=mode?'active':''
+$('saved').className=only?'active':''
+$('saved').textContent='♡ '+T('Saved','पसंद','পছন্দ','आवडी')+' '+likes.size
+for(let b of $('rail').children)b.classList.toggle('selected',b.textContent===r)
+$('maps').href=map([t||'restaurants',loc,r].join(' '));$('maps').innerHTML=pin+T(' Search Maps',' मैप खोजें',' ম্যাপ',' नकाशा')
+$('count').textContent=matches.length?matches.length+(mode?T(' places',' जगहें',' স্থান',' ठिकाणे'):T(' regional picks',' व्यंजन',' পদ',' पदार्थ')):T('No matches. Try reset.','कोई नतीजा नहीं मिला।','ফল পাওয়া যায়নি।','काही सापडले नाही.')
+$('grid').replaceChildren()
+for(let row of matches.slice(0,n)){
+let [m,x,s,cs,id]=row,a=add($('grid'),'article','')
+if(m)add(a,'div','').className='place'
+else{let pic=add(a,'button','');photo(pic,x);pic.setAttribute('aria-label','Explore '+x);pic.onclick=()=>show(row)}
+if(m)a.firstChild.innerHTML=pin
+let body=add(a,'div','');body.className='info'
+add(body,'small',m?cs[0]+' · '+s:s);add(body,'h3',x)
+link(body,row)
+let anchor=body.children[2]
+let share=add(body,'button',T('Share ↗','भेजें ↗','শেয়ার ↗','शेअर ↗'))
+share.style.cssText='align-self:flex-start;margin-top:10px;font-size:13px;padding:6px 12px'
+share.onclick=async()=>{
+ const msg=x+' · '+s+' — Found on Twiggy'
+ try{if(navigator.share){await navigator.share({title:x,text:msg,url:anchor.href});return}
+ await navigator.clipboard.writeText(msg+' '+anchor.href);share.textContent='Copied ✓';setTimeout(()=>share.textContent=T('Share ↗','भेजें ↗','শেয়ার ↗','शेअर ↗'),1800)
+ }catch(err){if(err.name!=='AbortError')prompt('Copy this link',anchor.href)}
+}
+if(!m){
+ const offer=window.parent?.twiggyShop?.offer(x)
+ if(offer){
+  const buy=add(body,'button','₹'+offer.price+' · Add to cart')
+  buy.className='orderLink'
+  buy.onclick=()=>shopAction('add',offer.id)
+ }
+}
+let b=add(a,'button','');b.innerHTML=heart;b.className='like'+(likes.has(key(row))?' on':'');b.setAttribute('aria-label','Save '+x);b.setAttribute('aria-pressed',likes.has(key(row)))
+b.onclick=()=>{likes.has(key(row))?likes.delete(key(row)):likes.add(key(row));try{localStorage.atlasLikes=JSON.stringify([...likes])}catch{}render()}
+}
+$('more').hidden=matches.length<=n
+}
+function link(parent,[m,x,s,cs,id]){
+let town=m?cs[0]:(towns.has(norm(city.value))?cs.find(c=>norm(c)===norm(city.value)):city.value.trim())||cs.find(c=>norm(q.value).includes(norm(c)))||cs[0]
+let a=add(parent,'a','');a.innerHTML=pin;a.append(m?T('Open in Google Maps','मैप पर देखें','ম্যাপে দেখুন','नकाशावर पाहा'):T('Find in ','यहाँ खोजें · ','খুঁজুন · ','शोधा · ')+town)
+a.href=map(x+' '+town+(m?' '+s:''),id);a.target='_blank';a.rel='noopener noreferrer'
+}
+function show(row){
+viewed(row[1])
+let d=$('detail');d.replaceChildren();photo(add(d,'div',''),row[1]);add(d,'button',T('Close','बंद करें','বন্ধ','बंद')).onclick=()=>d.close()
+add(d,'small',row[2]);add(d,'h3',row[1]);add(d,'p',T('Try another city for this dish','शहर चुनें','শহর বাছুন','शहर निवडा'));let sel=add(d,'select','')
+row[3].forEach(c=>sel.add(new Option(c,c)))
+let out=add(d,'p','');function update(){out.replaceChildren();link(out,[0,row[1],row[2],[sel.value]])}
+sel.value=row[3].find(c=>[norm(city.value),norm(q.value)].includes(norm(c)))||row[3][0];sel.onchange=()=>{out.replaceChildren();let a=add(out,'a','');a.innerHTML=pin;a.append(row[1]+' · '+sel.value);a.href=map(row[1]+' '+sel.value+' '+row[2]);a.target='_blank';a.rel='noopener noreferrer'};update();d.showModal()
+}
+function refresh(){n=16;render()}
+$('more').onclick=()=>{n+=16;render()}
+$('reset').onclick=()=>{q.value=region.value=city.value='';only=false;refresh()}
+$('food').onclick=()=>{mode=0;refresh()};$('shops').onclick=()=>{mode=1;refresh()}
+$('random').onclick=()=>{let list=matches.filter(x=>!x[0]);if(!list.length)list=rows.filter(x=>!x[0]);show(list[Math.floor(Math.random()*list.length)])}
+$('saved').onclick=()=>{only=!only;if(only){q.value=region.value=city.value='';mode=!likes.size||rows.some(x=>!x[0]&&likes.has(key(x)))?0:1}refresh();if(only)$('passport').scrollIntoView();else jump()}
+$('search').onclick=searchNow;q.onkeydown=e=>{if(e.key==='Enter')searchNow()}
+window.updateStore=()=>{
+ const store=window.parent?.twiggyShop
+ if(store){
+ $('storeCart').textContent='Cart · '+store.count()
+ $('storeAddress').textContent='Location · '+store.city()
+ render()
+ }
+}
+q.oninput=city.oninput=region.onchange=refresh;refresh();window.updateStore()
+</script></html>
