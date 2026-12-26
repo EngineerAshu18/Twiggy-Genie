@@ -20,7 +20,7 @@ for(const engine of [chromium,webkit,firefox]){
   await check('home')
   await page.click('#theme')
   await page.selectOption('#lang','hi')
-  await page.click('summary')
+  await page.click('#budgetPanel > summary')
   await page.locator('#choices article').first().waitFor()
   await check('compare')
   await page.fill('#q','litti')
