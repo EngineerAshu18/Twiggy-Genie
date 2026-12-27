@@ -1,4 +1,6 @@
-import json,base64
+import json,base64,os
+os.environ.pop("DATABASE_URL",None)
+os.environ["DATABASE"]=":memory:"
 from pathlib import Path as P
 regions=[[s,c.split(','),d.split(',')] for s,c,d in [line.split('|') for line in P('web/regions.txt').read_text().splitlines()]]
 places=json.loads(P('web/places.json').read_text())
@@ -19,4 +21,5 @@ for file in P('web/assets').iterdir():
         html=html.replace(name,'data:'+mime+';base64,'+base64.b64encode(file.read_bytes()).decode())
 assert 'assets/' not in html
 licenses=''.join('<!--'+file.read_text()+'-->' for file in P('web/assets').glob('*OFL.txt'))
-P('../Twiggy-Discovery.html').write_text(html.replace('<a href="/">Ordering demo</a>','')+licenses)
+P('dist').mkdir(exist_ok=True)
+P('dist/discovery.html').write_text(html+licenses)

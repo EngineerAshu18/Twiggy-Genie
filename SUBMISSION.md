@@ -1,25 +1,17 @@
-# Draft for personal review
+# Submission and interview notes
 
-Twiggy helps customers browse and search six city menus by dish, diet, price and estimated time, with a separate MCP walkthrough.
-The backend enforces profile restrictions, validates cart updates and consumes a short-lived checkout confirmation once.
-Local first-turn checks passed 36 of 40 sample intents. The next step is validating persistent storage and deployment under load.
+## Three-line project summary
 
-## Résumé bullet after personal review and implementation
+Twiggy supports regional food discovery and simulated ordering across six cities through a web app and eight MCP tools.
 
-Built a FastAPI and MCP ordering sandbox over 3,000 dishes across 120 restaurants, with transactional checkout, SSE tracking and a 40-case evaluation suite measuring 90% local first-turn success.
+The backend checks profile restrictions, rejects stale carts and requires an expiring, single-use order confirmation.
 
-## Before locking the links
+Local evaluation passed 36 of 40 first-turn tasks with zero recorded constraint violations. Next I would test wider menu coverage and persistent deployment under load.
 
-1. Review the solo-work rules, make meaningful changes and preserve genuine dated commits in a fresh public repository. Do not backdate commits. Verify the dataset distribution terms.
-2. Deploy with persistent storage and HTTPS. Test guest access from an incognito browser, mobile layout, sign-up, voice, order tracking and the public MCP endpoint. Keep it active through 31 January.
-3. Verify the portal deadline with AccioJob. The rules say 26 December at 11:59 PM IST and the supplied dashboard shows 27 December. Aim for the earlier cutoff.
-4. Verify the public repository contains no credentials, database, logs or private screenshots. Only make an authorship declaration that accurately reflects your work.
+## What to demonstrate
 
-## Research notes
-
-- https://acciojob.com/aiopen and https://acciojob.com/aiopen/rules for event timing, solo work and walkthrough.
-- https://lobehub.com/mcp/neeraj0786-twiggy-genie documents lost dish IDs and spice parsing. These motivated selection and filter tests.
-- https://mcpobservatory.com/servers/github%3Asrivagesh/twiggy-genie illustrates the importance of external client setup.
-- https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt discusses MCP trust and confirmation. This project tests generic bearer-capable clients. No ChatGPT approval or compatibility claim.
-
-Public listings do not establish selection, rejection or rank. No competitor source was imported.
+1. Open the hosted storefront in a fresh browser. Show the saved address, profile filters and cart. Show the difference between a regional listing and an eligible menu item.
+2. In /web/kitchen.html show a search, a quantity edit, a preview and explicit approval. Explain what happens after expiry or concurrent cart edits.
+3. Show a failed case in results.json. Explain why a wrong dish must not be silently added. Show the tests for account isolation and duplicate placement.
+4. Explain AI assistance with implementation, test design, illustrations and documentation. Describe the optional search-only model separately from the deterministic checkout code.
+5. Before submitting, verify the public repository and live link, review the challenge's individual-work rules, and disclose assistance accurately. Never publish the owner secret or database. Keep the real commit history.

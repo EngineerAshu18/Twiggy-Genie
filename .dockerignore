@@ -8,3 +8,10 @@ __pycache__/
 .DS_Store
 dist/
 *.log
+
+.private/
+*.key
+
+Twiggy.html
+node_modules/
+screens/

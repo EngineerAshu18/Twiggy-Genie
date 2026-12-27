@@ -157,7 +157,7 @@ function preferences(){
   }
 }
 function account(){
-  modal('Your account',localStorage.member?primary('Sign out','out'):'<p>Sign in for saved orders. Your guest bag stays separate.</p><form id="auth"><label>Email<input required name="email" type="email"></label><label>Password<input required name="password" type="password" minlength="8"></label><button class="primary" value="login">Sign in</button><button value="signup">Create account</button></form>')
+  modal('Your account',localStorage.member?primary('Sign out','out'):'<p>The owner can see your email, registration date, successful login count and last login time. Guest orders stay separate.</p><form id="auth"><label>Email<input required name="email" type="email"></label><label>Password<input required name="password" type="password" minlength="8"></label><button class="primary" value="login">Sign in</button><button value="signup">Create account</button></form>')
   if($('#auth')) $('#auth').onsubmit=async e=>{
     e.preventDefault()
     try{

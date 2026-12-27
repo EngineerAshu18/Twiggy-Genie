@@ -84,6 +84,8 @@ def create(p,email=None,pw=None):
         try:
             user=c.execute('INSERT INTO users(email,pw,state) VALUES(?,?,?) RETURNING id',(email,pw,json.dumps(state))).fetchone()[0]
         except IntegrityError: raise HTTPException(409,'Email already registered')
+        if email:
+            c.execute('INSERT INTO login_stats(uid,joined) VALUES(?,?)',(user,time.time()))
         return issue(c,user)
 
 @contextmanager
@@ -304,7 +306,7 @@ def throttled(key, limit):
 @app.middleware('http')
 async def auth(request:Request,call_next):
     path=request.url.path
-    limits={'/api/login':20,'/api/signup':10,'/api/eval/token':180,'/api/suggest':45}
+    limits={'/owner/report':20,'/api/login':20,'/api/signup':10,'/api/eval/token':180,'/api/suggest':45}
     if path in limits and throttled((request.client.host if request.client else '',path),limits[path]):
         from fastapi.responses import JSONResponse
         return JSONResponse({'detail':'Please wait a minute and try again.'},429,headers={'Retry-After':'60'})
@@ -319,9 +321,9 @@ async def auth(request:Request,call_next):
     response.headers['Referrer-Policy']='same-origin'
     if path.startswith('/web/assets/'):
         response.headers['Cache-Control']='public, max-age=86400'
-    if path.startswith(('/api/', '/mcp')):
+    if path.startswith(('/api/', '/mcp','/owner')):
         response.headers['Cache-Control']='no-store'
-    if path=='/':
+    if path in ('/','/owner','/web/owner.html'):
         response.headers['Content-Security-Policy']="default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
     return response
 
@@ -337,6 +339,9 @@ def login(a:Account):
         row=c.execute('SELECT id,pw FROM users WHERE email=?',(a.email.lower(),)).fetchone()
         if not row or not secrets.compare_digest(row[1],password(a.password,row[1][:16])):
             raise HTTPException(401,'Invalid credentials')
+        c.execute("""INSERT INTO login_stats(uid,successes,last_login) VALUES(?,1,?)
+            ON CONFLICT(uid) DO UPDATE SET successes=login_stats.successes+1,
+            last_login=excluded.last_login""",(row[0],time.time()))
         return issue(c,row[0])
 
 @app.post('/api/logout')
@@ -454,5 +459,27 @@ def compare(city:Annotated[str,Query(max_length=50)],budget:Annotated[int,Query(
 
 @app.get('/')
 def home(): return FileResponse('web/index.html')
+@app.get('/owner',include_in_schema=False)
+def owner_page():
+    return FileResponse('web/owner.html')
+
+@app.get('/owner/report',include_in_schema=False)
+def owner_report(request:Request,offset:Annotated[int,Query(ge=0,le=100000000)]=0):
+    secret=os.environ.get('TWIGGY_OWNER_KEY','').strip()
+    if len(secret)<32:
+        raise HTTPException(404,'Owner access is disabled')
+    header=request.headers.get('authorization','')
+    if not secrets.compare_digest(header.encode(),('Bearer '+secret).encode()):
+        raise HTTPException(401,'Invalid owner key')
+    with db(False) as c:
+        registered,unique,total=c.execute("""SELECT COUNT(*),COUNT(s.last_login),
+            COALESCE(SUM(s.successes),0) FROM users u LEFT JOIN login_stats s ON u.id=s.uid
+            WHERE u.email IS NOT NULL""").fetchone()
+        records=c.execute("""SELECT u.email,s.joined,COALESCE(s.successes,0),s.last_login
+            FROM users u LEFT JOIN login_stats s ON u.id=s.uid WHERE u.email IS NOT NULL
+            ORDER BY u.id DESC LIMIT 50 OFFSET ?""",(offset,)).fetchall()
+    return dict(registered=registered,unique=unique,total=total,
+                rows=[dict(email=e,joined=j,logins=n,last=t) for e,j,n,t in records])
+
 app.mount('/web',StaticFiles(directory='web'))
 app.mount('/',remote)

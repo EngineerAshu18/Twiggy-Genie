@@ -41,3 +41,9 @@ def initialize():
         c.execute('CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY, uid BIGINT REFERENCES users(id) ON DELETE CASCADE, expires DOUBLE PRECISION)')
         c.execute('CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires)')
         c.execute('CREATE INDEX IF NOT EXISTS session_user ON sessions(uid)')
+        c.execute("""CREATE TABLE IF NOT EXISTS login_stats(
+            uid BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            joined DOUBLE PRECISION,
+            successes BIGINT NOT NULL DEFAULT 0,
+            last_login DOUBLE PRECISION
+        )""")

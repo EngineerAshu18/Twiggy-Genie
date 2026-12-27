@@ -1,0 +1,22 @@
+<!doctype html><html lang="hi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twiggy · निजी डैशबोर्ड</title>
+<style>
+@font-face{font-family:DM;src:url(/web/assets/DMSans_700Bold.woff);font-weight:bold}
+*{box-sizing:border-box}body{background:#f4f7ef;color:#14382b;font:16px/1.55 system-ui;margin:0}main{max-width:1000px;margin:auto;padding:5vw 4%}
+header,nav,form{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+b{font:bold 34px DM;letter-spacing:-2px;color:#086540}section,article{background:white;border-radius:22px;padding:22px;border:1px solid #dae5dd}
+section{margin:25px auto;max-width:510px}button,input{padding:13px 17px;border-radius:12px;border:1px solid #d2ded3;font:inherit}button{background:#06553e;color:white;cursor:pointer}button:disabled{opacity:.45}input{flex:1;min-width:0;width:100%}small,p{color:#51675e}
+aside{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+strong{display:block;font:bold 38px DM}article:first-child{color:white;background:#07563d}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}td,th{border-bottom:1px solid #dfebe2;padding:14px 10px}th{color:#416351}nav{margin-top:16px}#message{color:#a32919}
+@media(max-width:600px){aside{grid-template-columns:1fr}article{padding:14px}strong{font-size:28px}}
+</style>
+<main><header><b>twiggy.</b><small>निजी डैशबोर्ड</small><button id="lock" hidden>लॉक करें</button></header>
+<section id="gate"><h2>सिर्फ़ वेबसाइट मालिक के लिए</h2><form id="access"><input type="password" id="key" placeholder="Owner key" aria-label="Owner key" required autocomplete="off"><button>खोलें</button></form><p>यहाँ ग्राहक का पासवर्ड न डालें। पाँच मिनट बाद डैशबोर्ड लॉक हो जाएगा।</p></section>
+<p role="status" id="message"></p>
+<div id="report" hidden><h1>अकाउंट गतिविधि</h1><aside>
+<article>रजिस्टर्ड अकाउंट<strong id="registered"></strong></article><article>लॉगिन करने वाले अकाउंट<strong id="unique"></strong></article><article>कुल सफल लॉगिन<strong id="total"></strong></article></aside>
+<article><div style="overflow:auto"><table><thead><tr><th>ईमेल</th><th>साइनअप · IST</th><th>लॉगिन</th><th>अंतिम लॉगिन · IST</th></tr></thead><tbody id="rows"></tbody></table></div>
+<nav><button id="prev">पिछला</button><button id="reload">रिफ्रेश</button><button id="next">अगला</button></nav></article>
+<p>ईमेल यूज़र ने दर्ज किए हैं। उनका सत्यापन नहीं हुआ है। साइनअप, गेस्ट और डेमो को लॉगिन में नहीं गिना जाता। पुरानी गतिविधि उपलब्ध न होने पर — दिखता है।</p></div></main>
+<script src="/web/owner.js"></script></html>

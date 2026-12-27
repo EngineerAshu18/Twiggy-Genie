@@ -351,7 +351,7 @@ function login(target){
  input('Demo email','email','demo@twiggy.example','email','required autocomplete="off"')+
  input('Demo PIN · 1234','pin','1234','password','required inputmode="numeric" maxlength="4" autocomplete="off"')+
  '<button class="solid block" type="submit">Sign in to demo →</button></form>'
- const liveForm='<form class="stack" id="auth"><p>Guest orders stay in the guest session.</p>'+input('Email','email','','email','required autocomplete="email"')+input('Password','password','','password','required minlength="8" maxlength="256"')+'<button class="solid block" value="login">Sign in</button><button class="outline" value="signup">Create account</button></form>'
+ const liveForm='<form class="stack" id="auth"><p>The site owner can see your sign-up email, registration date, successful login count and last login time for account management. Guest orders stay separate.</p>'+input('Email','email','','email','required autocomplete="email"')+input('Password','password','','password','required minlength="8" maxlength="256"')+'<button class="solid block" value="login">Sign in</button><button class="outline" value="signup">Create account</button></form>'
  panel('login',service.demo?'Demo sign in':'Sign in',intro+(service.demo?demoForm:liveForm))
 }
 function enterDemo(email,pin){

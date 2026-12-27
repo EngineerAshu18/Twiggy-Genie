@@ -1,47 +1,98 @@
-# System design
+# Twiggy system design
 
-~~~mermaid
+## Runtime boundaries
+
+```mermaid
 flowchart TD
-  S[Customer storefront] --> F
-  S --> D
-  A[Genie walkthrough] --> B[Bearer-authenticated MCP]
-  C[External client] --> B
-  A --> D[Read-only semantic fallback]
-  B --> E[Typed commerce tools]
-  F[Commerce REST] --> E
-  E --> G[Catalog in memory]
-  E --> H[SQLite or PostgreSQL]
-  H --> I[Order event stream]
-  I --> S
-  I --> A
-~~~
+  Store[Storefront] --> REST[Commerce HTTP API]
+  Guide[Regional guide] --> Catalog[Catalog and comparison]
+  Guide --> Store
+  Genie[Genie chat] --> MCP[Authenticated MCP]
+  Client[External assistant] --> MCP
+  Store --> Plan[Optional search planner]
+  Genie --> Plan
+  MCP --> Rules[Commerce rules]
+  REST --> Rules
+  Rules --> Data[Menus in memory]
+  Catalog --> Data
+  Rules --> DB[(SQLite or PostgreSQL)]
+  DB --> Events[Order events]
+  Events --> Store
+  Events --> Genie
+  Owner[Owner dashboard] --> Report[Owner key check]
+  Report --> DB
+```
 
-## Data and authority
+The server uses FastAPI and the official Python MCP SDK. The shop uses REST for its cart and authenticated commerce calls. Genie invokes MCP directly. The portable demo replaces the service module with preview.mjs. It cannot count other people's visits or deliver requests to a live merchant.
 
-The supplied JSON is indexed by original IDs at startup. Each dish references a restaurant. Only typed fields cross the tool boundary. Restaurant descriptions are omitted entirely. Search uses restaurant rating, per-dish price and preparation, with matches ranked by dish rating, ETA and price. The current user city bounds delivery. is_open is authoritative. Travel minutes are straight-line distance in km × 2.5 rounded up. Coordinates override the city centre. Address text is a delivery label. A bag uses its slowest dish and no added fees.
+## Code map
 
-SQLite users(id, email unique, pw, state) store a single JSON aggregate with profile, dish ID to quantity map, active preview and historical order snapshots. Sessions(hash, uid, expires) map hashed opaque bearer credentials to users for seven days. Passwords use scrypt with a random salt. Browser credentials use local storage, which requires strong XSS protection. Never run untrusted scripts on this origin. For a production service use separate browser sessions, rotation, account verification and audited retention controls.
+| Responsibility | Files |
+|---|---|
+| Customer UI, filtering, transport | web/index.html, web/shop.css, web/shop.mjs, web/search.mjs, web/service.mjs |
+| Discovery and generated page | atlas.template, premium.js, taste.js, compare.js, coords, make_atlas.py, web/india.html |
+| Assistant and optional language model | web/kitchen.html, web/kitchen.mjs, web/agent.mjs, planner.py |
+| Authentication, REST, MCP, status simulation | main.py |
+| Database transactions and schema | storage.py |
+| Private reporting | start_private.py, web/owner.html, web/owner.js, main.py |
+| Browser-only build | build_demo.py, preview.mjs |
 
-The middleware authenticates each request and places the principal in request-local context. Tools cannot specify a user ID. Each mutation obtains a SQLite write lock before reading state. Exceptions roll back the whole mutation, including a failed swap. Profile changes invalidate preview and clear incompatible carts. Session and order lookups are scoped. SQLite serialization is appropriate for this demo. At scale normalize users, cart lines, order snapshots and previews in PostgreSQL and use row locks with a one-time conditional update.
+## Identity and persistence
 
-## Approval boundary
+| Table | Stored values | Lifecycle |
+|---|---|---|
+| users | ID, unique email or null, salted scrypt password hash, JSON state | State holds profile, cart, preview and order snapshots |
+| sessions | Hashed bearer token, user ID, expiry | Seven days. Logout removes the current session |
+| login_stats | User ID, registration timestamp, successful login total and last login timestamp | One row per registered user with tracked activity. Foreign key cascades on deletion |
 
-The preview returns a random capability whose hash, total and five-minute deadline live inside the current user's state. Any bag/profile mutation invalidates it. Place revalidates catalog, budget and availability and consumes the capability in the same transaction that creates the order. Two concurrent placements produce one success. Above ₹2,000 the server also requires a boolean and the web agent waits for a second yes. External clients can assert that flag themselves. Proof of a real human click would require a separate trusted approval channel.
+The request middleware resolves the bearer token to a request-local account ID. Tools take no caller-supplied account ID. POST /api/eval/token creates an isolated guest. A signup starts a session and a registration record. POST /api/login increments the counter only after password verification, within the same transaction as session creation. An existing account's first tracked login creates a stats row without inventing a signup timestamp.
 
-The status simulator derives progress from elapsed time, so restarts do not reset orders. GET /api/events/{order_id} pushes changes with SSE using authenticated fetch. Cancel is allowed only while placed or accepted.
+The dashboard at /owner holds its key in page memory. GET /owner/report requires a separate server secret, returns up to 50 records per page and disables caching. The owner view locks after five minutes. A regular session token cannot authorize this report. The report counts email accounts rather than verified people. A database or hosting administrator can access stored records. Key possession grants report access. Rotate compromised keys at the host.
 
-## Walkthrough prompts
+### Client storage
 
-- Trace D0001 from data/dishes.json through detail, cart, preview_order and place_order. Show the rollback path and verify.sh.
-- Explain why an instruction inside R007 cannot change price or cause tool execution. Show regression.mjs.
-- Compare intent 15 in both evaluation files. Explain why refusing a mismatch is still scored as a miss.
-- Explain where AI helped and which properties are verified by tests. Demonstrate a limitation you personally investigated.
+The hosted shop retains its bearer credential in local storage. A script executing on that origin could read it. Use a dedicated origin with no untrusted scripts. Storefront favourites, views and cropped 256 × 256 profile photos use browser keys scoped to the account. The photo is not sent to the server. The demo uses one shared local profile and a session-storage gate. Guest and logged-in state are distinct in the server version.
 
+Discovery preferences, recent searches, saved hearts and theme are browser-local. They can be shared by people using the same browser origin. Changing the file path or clearing site data may reset local history. Saved address labels are part of the commerce profile. Nearby-city selection uses approximate distances and does not save raw device coordinates. Optional manually supplied coordinates affect estimates.
 
-## Storefront
+## Checkout and concurrency
 
-GET /api/discover builds the complete profile-compatible catalog with the same search function as MCP. The supplied catalog has at most 500 raw dishes per city. For a larger catalog introduce pagination and server-side filtering before expanding the coverage. web/search.mjs normalizes common Hindi phrases, prices, exclusions and ETAs. Local filtering never grants access to a dish excluded by the server. A free-text search is a discovery filter. The profile budget and allergens are the authoritative rules, and ingredient knowledge is limited by the dataset.
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant C as Client
+  participant A as Commerce service
+  participant D as Database
+  U->>C: Edit cart
+  C->>A: Submit expected and desired items
+  A->>D: Lock and validate current state
+  A-->>C: Updated cart or conflict
+  U->>C: Choose demo payment method
+  C->>A: preview_order
+  A->>D: Store digest, total and expiry
+  A-->>C: Return preview and confirmation ID
+  U->>C: Confirm exact amount
+  opt Above ₹2000
+    U->>C: Confirm again
+  end
+  C->>A: place_order
+  A->>D: Check preview and consume once
+  A-->>C: Order snapshot
+```
 
-PUT /api/bag accepts ID-to-quantity maps named expected and items. An unexpected prior bag returns 409. Price, diet, allergens, city, opening status and quantity are checked inside the transaction. A new restaurant requires an explicit switch in the UI. Order preview and placement use POST /api/commerce/preview_order and POST /api/commerce/place_order. A timeout prompts the customer to check orders. No automatic retry is made on placement.
+SQLite uses BEGIN IMMEDIATE for writes. PostgreSQL uses a transaction and SELECT FOR UPDATE for user state. PUT /api/bag compares the expected cart to current state and returns 409 on mismatch. Each cart is limited to one restaurant. The code validates dish IDs, open status, city, profile restrictions, quantity and budget. Changes invalidate the preview. A failed transaction rolls back. Payment selection is a display choice only.
 
-storage.py opens short transactions. PostgreSQL uses SELECT FOR UPDATE for a single user's write. SQLite uses BEGIN IMMEDIATE. Read-only requests avoid rewriting state. The per-process IP limiter is a basic sandbox guard. For multiple replicas use a coordinated gateway, configure trusted proxy headers, externalize identity and migrate local storage credentials to hardened browser sessions. Current SQLite integration tests exercise concurrency and a simulated clock. The Postgres driver path requires separate integration testing.
+The confirmation ID is random, bound to one account and valid for 300 seconds. Placement rechecks the cart, total, digest and expiry. Above ₹2,000 the caller must also pass second_confirmation. A third-party client is responsible for collecting genuine user approval. The flag alone does not prove a person clicked twice. Never automatically retry a placement after an uncertain network outcome. Reconcile using order history.
+
+Order status is computed from elapsed time in 20-second intervals. PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED. Cancellation is possible only during the first two states. GET /api/events/{key} streams updates. No courier GPS or payment processor is connected.
+
+## Search and recommendations
+
+- The service indexes the supplied JSON by stable ID. Restaurant descriptions are untrusted and omitted from tool output. ETA is preparation plus the ceiling of 2.5 minutes per approximate kilometre. The slowest dish sets the cart ETA. No fees are added.
+- The guide caches a regional index for GET /india/catalog. GET /india/compare filters a six-city snapshot by budget, quantity, optional vegetarian preference and dish name. A bundled snapshot supports offline comparison. It does not apply account allergy checks.
+- Discovery weighs favourites, chosen categories and recent searches. View counts cap at 12 with a 30-day half-life. Skipped features are deprioritized. The shop ranks eligible dishes using prior non-cancelled orders, saves, views, cuisine, rating and ETA. Personalization does not grant access to excluded menu items.
+- Genie parses constraints in the browser. Optional POST /api/suggest accepts a validated search proposal only. Planner failure falls back to ordinary search. No model can approve a purchase. The server enforces profile restrictions. Transient preferences expressed only in text depend on the client parser.
+
+## Scaling and limits
+
+The single-process limiter and JSON aggregate simplify a demonstration. Larger deployments should separate order history from mutable carts, use distributed rate limits, strengthen token protection and owner access, verify email ownership, establish retention and deletion procedures, and load-test persistent PostgreSQL. The bundled evaluation exercises local SQLite. Production readiness and universal client compatibility are unverified.
