@@ -15,7 +15,7 @@ for(const engine of [chromium,firefox,webkit]){
   await page.screenshot({path:'concierge-'+engine.name()+'-'+width+'.png'})
   await page.locator('#ask').fill('Show something spicy under ₹300 in 45 minutes')
   await page.locator('#prompt button[type=submit]').click();await page.locator('.engine-note').waitFor()
-  assert.match(await page.locator('.engine-note').innerText(),/Offline planner/)
+  assert.match(await page.locator('.engine-note').innerText(),/Local assistant\s*·\s*commerce checks/)
   await page.screenshot({path:'genie-'+engine.name()+'-'+width+'.png'})
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
   await page.goto(base+'/studio');await page.locator('#tools button').first().waitFor();await page.locator('#run').click();await page.locator('#timing').filter({hasText:'Tool returned'}).waitFor()
