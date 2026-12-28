@@ -78,8 +78,9 @@ export function findCity(input,names){
  }
  const escaped=[...names].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')
  if(!escaped)return null
- const m=raw.match(new RegExp('(?:\\b(?:in|near|at|from|around|to)\\s+)('+escaped+')\\b','i'))||raw.match(new RegExp('\\b('+escaped+')\\s+(?:mein|me|में)(?:\\s|$|[,.!?])','i'))||raw.match(new RegExp('^('+escaped+')[.!? ]*$','i'))
- if(!m)return null
- const city=m[1].toLowerCase()==='bangalore'?'Bengaluru':names.find(x=>x.toLowerCase()===m[1].toLowerCase())||m[1]
- return {city,text:(raw.slice(0,m.index)+raw.slice(m.index+m[0].length)).trim()||'Suggest a meal'}
+ const match=raw.match(new RegExp('^(?:(?:please\\s+)?(?:(?:change|switch|set)\\s+(?:city|location)\\s*(?:to\\s+)?|switch\\s+to\\s+)|(?:city|location)\\s+change\\s+karo\\s+|(?:ab|now)\\s+)('+escaped+')\\b\\s*','i'))||raw.match(new RegExp('(?:\\b(?:in|near|at|from|around|to)\\s+)('+escaped+')\\b','i'))||raw.match(new RegExp('\\b('+escaped+')\\s+(?:mein|me|में)(?:\\s|$|[,.!?])','i'))||raw.match(new RegExp('^('+escaped+')[.!? ]*$','i'))||raw.match(new RegExp('^('+escaped+')\\s+(?:ka|ki|ke)\\s+(?=khana\\b|food\\b|dishes?\\b)','i'))
+ if(!match)return null
+ const city=match[1].toLowerCase()==='bangalore'?'Bengaluru':names.find(x=>x.toLowerCase()===match[1].toLowerCase())||match[1]
+ const text=(raw.slice(0,match.index)+raw.slice(match.index+match[0].length)).trim()
+ return {city,text:!text||/^(?:dikhao|batao|show|khana(?: dikhao| batao)?|food)[.!? ]*$/i.test(text)?'Suggest a meal':text}
 }

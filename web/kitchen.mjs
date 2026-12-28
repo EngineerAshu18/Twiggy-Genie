@@ -135,6 +135,7 @@ async function ask(t){
     checkout();return
   }
   busy=true
+  $('#composer .send').disabled=true
   close()
   $('#message').value=''
   if($('.hero')) feed.innerHTML=''
@@ -161,10 +162,18 @@ async function ask(t){
   }catch(e){node.textContent=e.message}
   finally{
     node.insertAdjacentHTML('beforeend','<details class="tool-detail"><summary class="meta">'+(trace.length-offset)+' tool calls</summary><pre>'+escape(trace.slice(offset).join('\n'))+'</pre></details>')
-    node.removeAttribute('id')
-    busy=false
-    node.scrollIntoView({block:'nearest'})
-    await refresh()
+    // A turn is complete only when the bag, profile and location are rendered.
+    // Keep the composer locked during refresh, including on slow connections.
+    try{
+      await refresh()
+    }catch(e){
+      toast('Could not refresh your bag: '+e.message)
+    }finally{
+      node.removeAttribute('id')
+      busy=false
+      $('#composer .send').disabled=false
+      node.scrollIntoView({block:'nearest'})
+    }
   }
 }
 function preferences(){

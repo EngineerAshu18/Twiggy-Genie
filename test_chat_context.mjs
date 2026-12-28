@@ -15,6 +15,13 @@ assert.equal(requestFilters('बिना प्याज़ लहसुन').n
 assert.equal(requestFilters('without onions and garlic').noOnionGarlic,true)
 assert.equal(findCity('लखनऊ में 200 रुपये के अंदर खाना',['Lucknow']).city,'Lucknow')
 assert.deepEqual(findCity('Lucknow mein 200 rupaye ke andar kuch veg suggest karo.',['Lucknow','Bengaluru']),{city:'Lucknow',text:'200 rupaye ke andar kuch veg suggest karo.'})
+assert.deepEqual(findCity('Bengaluru mein kuch aur suggest karo',['Lucknow','Bengaluru']),{city:'Bengaluru',text:'kuch aur suggest karo'})
+for(const [input,city] of [['Change city Mumbai','Mumbai'],['Change city to Mumbai','Mumbai'],['Switch to Mumbai','Mumbai'],['Ab Delhi dikhao','Delhi'],['Mumbai ka khana dikhao','Mumbai'],['Location change karo Pune','Pune']]){
+ assert.deepEqual(findCity(input,['Mumbai','Delhi','Pune']),{city,text:'Suggest a meal'})
+}
+assert.deepEqual(findCity('Change city Mumbai dosa under ₹200',['Mumbai']),{city:'Mumbai',text:'dosa under ₹200'})
+assert.equal(findCity('I want Mumbai-style pav bhaji',['Mumbai']),null)
+
 {
  const {g,calls,me}=await session()
  g.setDiscoveryCity('Lucknow')
