@@ -47,3 +47,13 @@ def initialize():
             successes BIGINT NOT NULL DEFAULT 0,
             last_login DOUBLE PRECISION
         )""")
+
+        c.execute(f"""CREATE TABLE IF NOT EXISTS login_events(
+            id {pk} PRIMARY KEY, uid BIGINT REFERENCES users(id) ON DELETE CASCADE,
+            event TEXT NOT NULL, occurred DOUBLE PRECISION NOT NULL
+        )""")
+        c.execute("CREATE INDEX IF NOT EXISTS login_events_user ON login_events(uid)")
+        c.execute("""CREATE TABLE IF NOT EXISTS meal_groups(
+            id TEXT PRIMARY KEY, host BIGINT REFERENCES users(id) ON DELETE CASCADE,
+            expires DOUBLE PRECISION NOT NULL, payload TEXT NOT NULL
+        )""")

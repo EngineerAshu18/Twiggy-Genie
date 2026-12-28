@@ -4,7 +4,7 @@ const fixture=fs.readFileSync('atlas-test.cjs','utf8').split('eval(require')[0]
 const cache=new Map([['twiggy.discovery.visit','123']])
 const store={getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v)}
 function visit(action=''){
- const ctx={storage:store,require};ctx.global=ctx
+ const ctx={storage:store,require,URLSearchParams};ctx.global=ctx
  return vm.runInNewContext(fixture+'\nwindow.localStorage=localStorage=storage;\n'+source+'\n'+action+
  '\nrefresh();assert.equal(matches.length,478);assert.equal(feature,rows[0]);feature[1]',ctx)
 }

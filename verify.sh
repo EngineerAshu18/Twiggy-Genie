@@ -12,5 +12,8 @@ python check.py
 python test_planner.py
 python integration.py
 node regression.mjs
+node test_next_agent.mjs
+python test_next.py
+python test_concierge.py
 node storefront.mjs
 node eval.mjs

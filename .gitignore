@@ -9,3 +9,38 @@ screens/
 *.log
 .DS_Store
 dist/
+Twiggy.html
+Twiggy-Profile.html
+*.key
+.private/
+browser-tmp/
+genie-*.png
+studio-*.png
+concierge-*.png
+twiggy-account-events.csv
+
+# Private credentials
+.env
+.env.*
+!.env.example
+.private/
+*.key
+*.pem
+
+# Python environment
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Local databases
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# Local and generated files
+.DS_Store
+node_modules/
+*.log
+*.zip

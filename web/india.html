@@ -199,11 +199,49 @@ footer #footHint {
         overflow-wrap: anywhere;
     }
 }
+
+/* Shared Concierge theme for atlas, comparison and taste controls */
+body{background:#faf8ff;color:#29213b}strong,a{color:#7042dd}small{color:#655e73}header{padding:20px 0}main{background:linear-gradient(120deg,#eee5ff,#ffe8ce,#ffce91)}main em{color:#7042dd}button,select,input{border-color:#e4dfea}button:hover,.active,label button{background:#7042dd;color:white}article{border-color:#e4dfea;border-radius:20px}#budgetPanel{background:linear-gradient(135deg,#eee5ff,#fff1df);border:1px solid #ded0f4;color:#29213b;padding:12px;border-radius:24px}#budgetPanel summary{font-size:24px}#budgetPanel summary:before{background:#7042dd}#compareFields{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}#compareFields>div,#compareFields>#dishQuery{background:#fffdfb;border:1px solid #e4dfea;border-radius:14px;padding:12px}#compareFields>#dishQuery{align-self:stretch;width:100%}#compareFields #onlyVeg{accent-color:#7042dd}#choices article{background:#fff;border:1px solid #ded0f4;box-shadow:0 6px 20px #35234c10;padding:20px}#choices strong{color:#7042dd}#tasteBar{background:linear-gradient(120deg,#eee5ff,#fff1df);border:1px solid #ded0f4;border-radius:22px;padding:20px;flex-wrap:wrap}#tasteBar details{flex:1;min-width:0}#tasteBar summary{font-size:22px;color:#39216b}#tasteOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}#tasteOptions button{border-radius:12px;background:white;color:#39216b;white-space:normal}#tasteOptions button[aria-pressed=true]{background:#7042dd;color:white}#skipSpot{background:#fff;color:#7042dd}footer,.night footer{background:#302044}.night,.night body{background:#20192c;color:#f4eefb}.night :is(article,dialog,button,select,section input,#quick button){background:#30263e;border-color:#514561;color:#f4eefb}.night :is(a,strong,small,#quick small,footer,#rail button){color:#d8c5ff}.night #budgetPanel,.night #tasteBar{background:#30263e;color:#f4eefb;border-color:#514561}.night #tasteBar summary{color:#e5d7ff}.night #compareFields>div,.night #compareFields>#dishQuery,.night #choices article,.night #tasteOptions button,.night #skipSpot{background:#20192c;color:#f4eefb;border-color:#514561}.night #tasteOptions button[aria-pressed=true]{background:#7042dd;color:white}.night #compareFields input{background:#20192c;color:white}.night #choices strong{color:#d8c5ff}@media(max-width:740px){#compareFields,#choices{grid-template-columns:repeat(2,minmax(0,1fr))}#budgetPanel,#tasteBar{padding:10px}#budgetPanel summary,#tasteBar summary{font-size:19px}}@media(max-width:420px){#compareFields,#choices{grid-template-columns:1fr}}
+/* Beginner experience: shared colour system, compact tasks and contrast. */
+:root{--bg:#faf8ff;--surface:#fff;--text:#29213b;--muted:#655e73;--stroke:#e4dfea;--accent:#6542c9;--soft:#eee8ff}
+html.night{--bg:#1d2032;--surface:#292c43;--text:#f7f2ff;--muted:#c9c4da;--stroke:#49465f;--accent:#bdaaff;--soft:#353052;color-scheme:dark}
+html,html.night,html body,html.night body{background:var(--bg);color:var(--text)}
+html body header strong,html.night body header strong{color:var(--accent)}
+html body :is(a,small),html.night body :is(a,small){color:var(--accent)}html body small,html.night body small{color:var(--muted)}
+html body main{background:linear-gradient(115deg,#eee5ff,#ffe8ce 68%,#ffc99c);color:#29213b}html body main em{color:#6542c9}
+html body :is(button,select,input),html.night body :is(button,select,input){background:var(--surface);border-color:var(--stroke);color:var(--text)}
+html body :is(button.active,button:hover,#search,#storeCart,.info .orderLink,#tasteOptions button[aria-pressed=true],#spotName),html.night body :is(button.active,button:hover,#search,#storeCart,.info .orderLink,#tasteOptions button[aria-pressed=true],#spotName){background:#6542c9;color:white}
+html body #spot{background:#fff4e8;border-color:#fff9ec}html body main label{background:#fff;color:#29213b}html body main label input{background:white;color:#29213b;border:none}html body #mic{color:#6542c9;background:#eee8ff}
+html body :is(article,dialog,#budgetPanel,#tasteBar,#compareFields>div,#choices article),html.night body :is(article,dialog,#budgetPanel,#tasteBar,#compareFields>div,#choices article){background:var(--surface);color:var(--text);border-color:var(--stroke)}
+html body #tasteBar summary,html.night body #tasteBar summary{color:var(--text)}
+html body :is(#rail button,#quick button),html.night body :is(#rail button,#quick button){background:var(--surface);color:var(--text);border-color:var(--stroke)}
+html body #rail button.selected i,html body #rail button:hover i{outline-color:#8d69f5}
+html body :is(#rail,#results){border-color:var(--stroke)}
+html body .like.on,html.night body .like.on{color:#f06b9b}
+html body #passport{background:#493582;color:white}html body #passport b{color:#f4da9c}
+html body footer,html.night body footer{background:#29233e;color:#eee6ff}
+html body footer button,html.night body footer button{background:none;color:#eee6ff}html body footer small,html.night body footer small{color:#cec4e5}
+.atlas-heading{margin:6px 0 20px}.atlas-heading h2{font-size:clamp(26px,4vw,38px)}.atlas-heading p{margin:5px 0;color:var(--muted)}
+.atlas-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 24px}.atlas-shortcuts button{padding:14px 16px;text-align:left;display:flex;flex-direction:column;gap:4px;border:1px solid var(--stroke);border-radius:16px}
+.atlas-shortcuts button:nth-child(1){border-top:4px solid #8b6af1}.atlas-shortcuts button:nth-child(2){border-top:4px solid #e6a15d}.atlas-shortcuts button:nth-child(3){border-top:4px solid #62a9bb}
+.atlas-shortcuts small{font-weight:400}.atlas-shortcuts button:hover small{color:white}
+.feature-help{margin:0 18px 12px;color:var(--muted);font-size:14px}#tasteBar .feature-help{margin:0 0 10px}#budgetPanel summary,#tasteTitle{list-style:none}#tasteTitle:after{content:'  ＋';float:right}#tasteBar details[open] #tasteTitle:after{content:'  −'}
+#budgetPanel,#tasteBar,#results,#heading{scroll-margin-top:20px}#tasteBar{align-items:center}#tasteBar details{flex:1}#tasteBar #skipSpot{flex:none}#choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+:focus-visible{outline:3px solid #a58aff;outline-offset:3px}
+@media(max-width:740px){.atlas-shortcuts{grid-template-columns:1fr;gap:8px}.atlas-shortcuts button{padding:11px 14px}#tasteBar{align-items:stretch;flex-direction:column}#choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){#choices{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+html body .place{background:repeating-linear-gradient(35deg,#eee9fc 0 24px,#fff 25px 30px,#eee9fc 31px 70px)}
+html.night body .place{background:repeating-linear-gradient(35deg,#393752 0 24px,#494665 25px 30px,#393752 31px 70px)}
+html body footer button:hover,html.night body footer button:hover{background:#493d70;color:white}
+html body .info a,html body dialog a{border-color:var(--stroke)}
+dialog::backdrop{background:#211b39aa}
 </style>
-<header><strong><img src="assets/twig.svg" alt="">twiggy</strong><button id="storeHome">Menu</button><button id="locate"></button><select id="lang" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option><option value="mr">मराठी</option></select><button id="theme"></button><button id="saved">♡ Saved</button><button id="storeCart">Cart</button><button id="storeProfile">◯ Profile</button></header><div id="notice" role="status"></div>
+<header><strong><img src="assets/twig.svg" alt="">twiggy</strong><button id="storeHome">← Back to menu</button><button id="locate"></button><select id="lang" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option><option value="mr">मराठी</option></select><button id="theme"></button><button id="saved">♡ Saved</button><button id="storeCart">Cart</button><button id="storeProfile">◯ Profile</button></header><div id="notice" role="status"></div>
+<div class="atlas-heading"><h2>Explore India</h2><p>Discover regional food and independent restaurant listings. For demo orders, return to the local menu.</p></div>
+<div class="atlas-shortcuts" aria-label="Regional discovery shortcuts"><button type="button" data-atlas-target="heading">Discover regional dishes<small>Choose a state or search a dish.</small></button><button type="button" data-atlas-target="budgetPanel">Compare meals<small>Compare demo offers by budget or time.</small></button><button type="button" data-atlas-target="tasteTitle">Your tastes<small>Pick favourites for better suggestions.</small></button></div>
 <main><button id="spot"><i id="spotImage"></i><span id="spotName"></span></button><h1 id="headline">Local bites.<br><em>Big flavours.</em></h1><p id="sub">Discover the dishes India loves, one city at a time.</p>
-<label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg><input id="q" maxlength="100" enterkeyhint="search" type="search" placeholder="Dish, restaurant or city" aria-label="Search"><button id="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button><button id="search">Search</button></label></main><div id="tasteBar"><details><summary id="tasteTitle"></summary><div id="tasteOptions"></div></details><button id="skipSpot"></button></div><div id="quick"  aria-label="Search suggestions"></div><section id="passport" hidden></section>
-<details id="budgetPanel"><summary><span id="budgetTitle"></span></summary><small id="rules"></small>
+<label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7"/></svg><input id="q" maxlength="100" enterkeyhint="search" type="search" placeholder="Dish, restaurant or city" aria-label="Search"><button id="mic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button><button id="search">Search</button></label></main><div id="tasteBar"><details><summary id="tasteTitle"></summary><p class="feature-help">Select the flavours you enjoy. Change them whenever you like.</p><div id="tasteOptions"></div></details><button id="skipSpot"></button></div><div id="quick"  aria-label="Search suggestions"></div><section id="passport" hidden></section>
+<details id="budgetPanel"><summary><span id="budgetTitle"></span></summary><p class="feature-help">Choose a city, total budget and number of people. Results update as you change the fields.</p><small id="rules"></small>
 <div id="compareFields">
 <div><b id="cityTitle"></b><select id="demoCity" aria-labelledby="cityTitle"></select></div>
 <div><b id="amtTitle"></b><input id="amount" type="number" value="500" min="1" max="50000" aria-labelledby="amtTitle"></div>
@@ -366,12 +404,12 @@ search:['Search','खोजें','খুঁজুন','शोधा'],food:['D
 function theme(dark){
  document.documentElement.classList.toggle('night',dark)
  $('theme').textContent=dark?T('☀ Light','☀ उजाला','☀ আলো','☀ प्रकाश'):T('☾ Dark','☾ डार्क','☾ অন্ধকার','☾ गडद')
- $('theme').onclick=()=>{write('night',dark?'0':'1');theme(!dark);window.parent?.twiggyShop?.setTheme(!dark)}
+ $('theme').onclick=()=>{write('night',dark?'0':'1');write('genie.theme',dark?'light':'dark');theme(!dark);window.parent?.twiggyShop?.setTheme(!dark)}
 }
 function localize(){
  document.documentElement.lang=lang
  $('lang').value=lang
- theme(read('night')==='1'||(!read('night')&&window.matchMedia('(prefers-color-scheme: dark)').matches))
+ const mode=read('genie.theme');theme(mode==='dark'||(mode==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches)||(!mode&&read('night')==='1'))
  for(let id in controls)$(id).textContent=T(...controls[id])
  $('headline').innerHTML=T('Local bites.<br><em>Big flavours.</em>','हर शहर का<br><em>अपना स्वाद।</em>','প্রতি শহরের<br><em>নিজস্ব স্বাদ।</em>','प्रत्येक शहराची<br><em>वेगळी चव.</em>')
  $('sub').textContent=T('Discover the dishes India loves, one city at a time.','अपनी अगली पसंद भारत की गलियों में खोजें।','ঘুরে দেখুন ভারতের রান্নাঘর।','भारताच्या विविध चवी शोधा.')
@@ -504,8 +542,9 @@ function searchNow(){
 }
 function shopAction(action,id){
  if(window.parent?.twiggyShop)return window.parent.twiggyShop.open(action,id)
- location.href='/#open-'+action+(id?':'+id:'')
+ location.href='/explore#open-'+action+(id?':'+id:'')
 }
+(document.querySelectorAll?.('[data-atlas-target]')||[]).forEach(button=>button.addEventListener('click',()=>{const el=$(button.dataset.atlasTarget);if(!el)return;const d=el.closest('details');if(d)d.open=true;el.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}))
 $('storeHome').onclick=()=>shopAction('home')
 $('storeProfile').onclick=()=>shopAction('account')
 $('storeAddress').onclick=()=>shopAction('prefs')
@@ -592,5 +631,6 @@ window.updateStore=()=>{
  render()
  }
 }
-q.oninput=city.oninput=region.onchange=refresh;refresh();window.updateStore()
+const params=new URLSearchParams(typeof location==='undefined'?'':location.search);if(params.has('city'))city.value=params.get('city').slice(0,90);if(params.has('q'))q.value=params.get('q').slice(0,120);
+q.oninput=city.oninput=region.onchange=refresh;refresh();if(params.has('city')&&!matches.length){q.value='';mode=1;refresh()}window.updateStore()
 </script></html>

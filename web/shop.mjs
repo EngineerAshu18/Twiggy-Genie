@@ -3,6 +3,7 @@ import {categories,findDishes,labels,baseName,photos,parse} from './search.mjs'
 
 const $=s=>document.querySelector(s)
 const dialog=$('dialog'), term=$('#term'), content=$('#content')
+$('.genie-launch')?.addEventListener?.('click',e=>{if(term.value.trim()){e.preventDefault();sessionStorage.setItem('twiggy.genie.prompt',term.value.trim());location.href='/genie'}})
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icons={
   bag:'M4 7h16l1 14H3zM8 10V6a4 4 0 1 1 8 0v4',
@@ -233,7 +234,7 @@ const steps=stage=>'<div class="steps">'+['Cart','Payment','Confirm'].map((x,i)=
 let payMode='Cash on delivery'
 function payment(){
   if(!cart.total)return showCart()
-  panel('payment','Payment · Demo',steps(1)+summary(cart)+'<div class="panel"><b>Deliver to</b><p>'+esc(p.address)+' · '+esc(p.city)+'</p>'+button('prefs','Edit address')+'</div><p>Choose a simulated payment method. No money will be collected.</p>'+button('method','Cash on delivery · Demo','Cash on delivery','outline block')+button('method','UPI · Demo','UPI','outline block')+button('cart','Back to cart'))
+  panel('payment','Payment · Demo',steps(1)+summary(cart)+'<div class="panel"><b>Deliver to</b><p>'+esc(p.address)+' · '+esc(p.city)+'</p>'+button('prefs','Edit address')+'</div><p>Choose a simulated payment method. No money will be collected.</p>'+button('method','Cash on delivery · Demo','Cash on delivery','outline block')+button('method','UPI · Demo','UPI','outline block')+button('method','Card · Demo','Card','outline block')+button('cart','Back to cart'))
 }
 function showCart(){
   panel('cart','Your cart',!cart.total?msg('Your cart is empty','Pick a dish to start your order.','home','Find food'):
@@ -275,7 +276,7 @@ async function place(again){
   pending=null
   let order
   try{
-    order=await service.call('place_order',{confirmation_id:approval.confirmation_id,second_confirmation:again})
+    order=service.demo?await service.call('place_order',{confirmation_id:approval.confirmation_id,second_confirmation:again}):await service.demoCheckout({confirmation_id:approval.confirmation_id,second_confirmation:again,method:({'UPI':'demo_upi','Card':'demo_card','Cash on delivery':'demo_cod'})[payMode]})
   }catch(e){
     panel('uncertain','Check order status','<p>We could not confirm the result. Check your orders before placing again.</p>'+block('orders','Check orders'))
     throw e
@@ -337,11 +338,11 @@ function appearance(dark){
  $('#appearance').textContent=dark?'☀ Light':'☾ Dark'
  $('#appearance').setAttribute?.('aria-pressed',String(dark))
 }
-const useDark=()=>localStorage.getItem('night')==='1'||(!localStorage.getItem('night')&&matchMedia('(prefers-color-scheme: dark)').matches)
+const useDark=()=>{const mode=localStorage.getItem('genie.theme');return mode==='dark'||(mode==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)||(!mode&&localStorage.getItem('night')==='1')}
 appearance(useDark())
 $('#appearance').onclick=()=>{
  const dark=!document.documentElement.classList.contains('night')
- localStorage.setItem('night',dark?'1':'0')
+ localStorage.setItem('night',dark?'1':'0');localStorage.setItem('genie.theme',dark?'dark':'light')
  appearance(dark)
 }
 function login(target){
@@ -541,6 +542,7 @@ async function boot(){
       if(['account','orders','cart','saved','prefs'].includes(action))await act(action)
       if(action==='dish'&&dish(value))details(dish(value))
     }
+    if(typeof location!=='undefined'&&typeof URLSearchParams!=='undefined'){const view=new URLSearchParams(location.search).get('view');const target={india:'explore',compare:'compareNow',tastes:'tasteNow'}[view];if(target)$('#'+target).click()}
     if(matchMedia('(max-width:680px)').matches)term.placeholder='Search food or restaurants'
   }catch(e){
     $('#grid').innerHTML=msg('Couldn’t load the menu',esc(e.message),'retry','Try again')
@@ -574,6 +576,8 @@ if(typeof document.createElement==='function'){
     $('#explore').click()
     const reveal=()=>{
       const element=atlas.contentDocument.getElementById(target)
+      if(!element)return
+      atlas.contentWindow.theme?.(useDark())
       const parent=element.closest('details')
       if(parent)parent.open=true
       element.scrollIntoView({block:'start'})
@@ -592,7 +596,8 @@ if(typeof document.createElement==='function'){
     atlas.className='atlasView'
     const embedded=document.getElementById('discoveryData')
     if(embedded)atlas.srcdoc=new TextDecoder().decode(Uint8Array.from(atob(embedded.textContent.trim()),c=>c.charCodeAt(0)))
-    else atlas.src='/web/india.html'
+    else atlas.src='/web/india.html?v=20261228-beginner'
+    atlas.addEventListener('load',()=>{atlas.contentWindow.theme?.(useDark());atlas.contentWindow.updateStore?.()})
     document.body.append(atlas)
    }else{atlas.hidden=false;atlas.contentWindow.updateStore?.();atlas.contentWindow.theme?.(useDark())}
    document.body.style.overflow='hidden'

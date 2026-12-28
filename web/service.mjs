@@ -54,3 +54,5 @@ export async function track(order,signal,update){
     for(const chunk of blocks)if(chunk.startsWith('data: '))update(JSON.parse(chunk.slice(6)))
   }
 }
+
+export const demoCheckout=body=>api('checkout/demo',body)

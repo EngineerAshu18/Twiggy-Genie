@@ -7,12 +7,12 @@ search:['Search','खोजें','খুঁজুন','शोधा'],food:['D
 function theme(dark){
  document.documentElement.classList.toggle('night',dark)
  $('theme').textContent=dark?T('☀ Light','☀ उजाला','☀ আলো','☀ प्रकाश'):T('☾ Dark','☾ डार्क','☾ অন্ধকার','☾ गडद')
- $('theme').onclick=()=>{write('night',dark?'0':'1');theme(!dark);window.parent?.twiggyShop?.setTheme(!dark)}
+ $('theme').onclick=()=>{write('night',dark?'0':'1');write('genie.theme',dark?'light':'dark');theme(!dark);window.parent?.twiggyShop?.setTheme(!dark)}
 }
 function localize(){
  document.documentElement.lang=lang
  $('lang').value=lang
- theme(read('night')==='1'||(!read('night')&&window.matchMedia('(prefers-color-scheme: dark)').matches))
+ const mode=read('genie.theme');theme(mode==='dark'||(mode==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches)||(!mode&&read('night')==='1'))
  for(let id in controls)$(id).textContent=T(...controls[id])
  $('headline').innerHTML=T('Local bites.<br><em>Big flavours.</em>','हर शहर का<br><em>अपना स्वाद।</em>','প্রতি শহরের<br><em>নিজস্ব স্বাদ।</em>','प्रत्येक शहराची<br><em>वेगळी चव.</em>')
  $('sub').textContent=T('Discover the dishes India loves, one city at a time.','अपनी अगली पसंद भारत की गलियों में खोजें।','ঘুরে দেখুন ভারতের রান্নাঘর।','भारताच्या विविध चवी शोधा.')

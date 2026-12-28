@@ -96,3 +96,48 @@ Order status is computed from elapsed time in 20-second intervals. PLACED → AC
 ## Scaling and limits
 
 The single-process limiter and JSON aggregate simplify a demonstration. Larger deployments should separate order history from mutable carts, use distributed rate limits, strengthen token protection and owner access, verify email ownership, establish retention and deletion procedures, and load-test persistent PostgreSQL. The bundled evaluation exercises local SQLite. Production readiness and universal client compatibility are unverified.
+
+## Next additions
+
+```mermaid
+flowchart LR
+  U[Storefront or Genie] --> I[Optional server-side LLM interpretation]
+  I --> V[Validated search parameters]
+  V --> M[MCP search tools]
+  U --> M
+  M --> R[Server dietary and commerce rules]
+  U --> G[Shared group proposal API]
+  G --> R
+  R --> D[(User state and group drafts)]
+  S[Developer Studio] --> M
+  S --> H[System status check]
+```
+
+The model can only return a typed search proposal. Explicit local filters retain priority; a provider cannot approve purchases or directly mutate cart state. For supported two-item combo requests, two MCP searches identify same-kitchen eligible dishes; an optimistic concurrency guarded PUT /api/bag applies both atomically, and MCP preview_order creates the review. A separate user confirmation remains mandatory. The offline agent still has language coverage limits. The status endpoint checks its database and reads the committed evaluation file; provider configuration is not a liveness probe. The studio checks authentication failure and tools/list against its own sandbox identity.
+
+Group records persist in meal_groups with a hashed invite capability, host ID, expiry and JSON proposals by contributor. The secret uses URL fragment for sharing and a request header for API calls; never place it in logs. A write locks the group in PostgreSQL or SQLite, validates the contributor's current diet, allergens, city and personal budget, and limits the group to one kitchen. Only the host may import into an empty cart; normal host-side validation rechecks the whole proposal. It does not automatically order or charge anyone. Participants should review all shared items and notify the host of any changed restrictions before ordering. No participant email or address is shown.
+
+External connection creation issues a seven-day bearer session for the same authenticated account. Session hashes stay in storage; the tool shows an abbreviated identifier and supports revocation. The issuing session cannot revoke itself with that endpoint (use logout). The current implementation lists all account sessions, not only external tokens.
+
+## Concierge release architecture
+
+```mermaid
+flowchart TD
+  L[AI-first landing /] --> G[Genie /genie]
+  L --> A[Signup or login]
+  L --> X[Explore /explore and India directory]
+  A --> D[(Private database)]
+  A --> N[Optional event-only SMTP alert]
+  G --> P[Validated Gemini search proposal or offline rules]
+  P --> M[Authenticated MCP tools]
+  G --> C[GPS resolve + explicit profile save]
+  M --> S[Server commerce rules]
+  C --> S
+  S --> D
+  G --> R[Review preview and payment selection]
+  R --> Q[Demo checkout: user-bound, expiring confirmation]
+  Q --> S
+  D --> O[Owner key-protected report and CSV]
+```
+
+New table login_events(id, uid, event, occurred) is append-only from successful signup/sign-in code paths; account deletion cascades, and CSV uses spreadsheet-formula escaping. SMTP is best-effort after committed storage. Owner key is separate from user bearer token. Coordinates are validated against the city before explicit profile save. The ordering service remains the sole authority on cart totals and dietary rules. A payment_method enum is persisted in the order object; it is only a simulated method, not evidence of payment. The MCP place_order interface is preserved. No full-scale provider settlement, real delivery, or external merchant APIs are included.

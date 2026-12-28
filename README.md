@@ -1,4 +1,26 @@
-# Twiggy | Food discovery and ordering over MCP
+# Twiggy Concierge | AI-first food ordering over MCP
+
+**Latest:** [Concierge upgrade setup, limitations and deployment](CONCIERGE-UPGRADE.md).
+
+The homepage is now an AI-first concierge with typed and voice prompts, front-facing account actions and links to the preserved storefront. The new Developer Studio runs real MCP calls in an isolated guest sandbox, reports service status and exposes tests. Group meals share a restaurant draft; the host imports it into an empty cart and checks out separately. All orders remain simulated.
+
+## Next upgrade — quick links
+
+| Page | Path |
+|---|---|
+| AI-first homepage | / |
+| Food storefront | /explore |
+| AI assistant | /genie |
+| Developer Studio | /studio |
+| Group meal | /group |
+| API documentation | /docs |
+| Remote MCP | /mcp |
+
+Set `GEMINI_API_KEY` and `GEMINI_MODEL` as private host environment variables to activate model interpretation. Use a model ID available to your own Google AI Studio account; no model key is included. Without them, offline rules continue to work. Genie reports **per-turn** interpretation source; the status dashboard distinguishes configured provider from verified model call. A live model call is not verified by these local tests. The model is used only to propose validated read-only search parameters; code controls cart edits and order confirmation. The provider receives submitted search text, not authentication tokens. Recent searches are browser-local, scoped by account, and clearable from Genie.
+
+**Demo commands:** “Show something spicy under ₹300 in 45 minutes”, “Which is cheapest?”, “Cheaper”, “Surprise me”, “2 masala dosa and a medu vada” (may require a larger budget), “Checkout”. The exact catalogue may not have a matching combination. No item is substituted silently.
+
+See [NEXT-UPGRADE.md](NEXT-UPGRADE.md) for full upgrade notes, deployment and limitations.
 
 Explore regional dishes, compare meals within a budget and review a simulated order before confirming it. The customer storefront and Genie assistant share the server's commerce rules.
 
@@ -22,7 +44,7 @@ python -m pip install -r requirements.txt
 python start_private.py
 ```
 
-Open [the store](http://127.0.0.1:8011/), [regional guide](http://127.0.0.1:8011/web/india.html), [API docs](http://127.0.0.1:8011/docs) or [owner dashboard](http://127.0.0.1:8011/owner). The local launcher creates a private owner key on first run. In a second terminal in the same directory use `pbcopy < .private/owner.key` and paste it into the dashboard. Never share this file. Stop with Control+C. For subsequent runs activate the virtual environment and repeat the last command.
+Open [the AI homepage](http://127.0.0.1:8011/) or [the store](http://127.0.0.1:8011/explore/), [regional guide](http://127.0.0.1:8011/web/india.html), [API docs](http://127.0.0.1:8011/docs) or [owner dashboard](http://127.0.0.1:8011/owner). The local launcher creates a private owner key on first run. In a second terminal in the same directory use `pbcopy < .private/owner.key` and paste it into the dashboard. Never share this file. Stop with Control+C. For subsequent runs activate the virtual environment and repeat the last command.
 
 For a server without the local key generator use `python -m uvicorn main:app --port 8011`. The report is disabled unless a server secret is configured. The landing page needs the server. Opening web/index.html directly skips the API.
 
@@ -30,7 +52,7 @@ For a server without the local key generator use `python -m uvicorn main:app --p
 
 1. In the portable demo click the profile icon, then **Sign in to demo**. The prefilled sample account is `demo@twiggy.example` with PIN `1234`. Anyone using this local demo can use the same details. Use sample data. The server instead offers registration and password login. Existing guest orders remain separate.
 2. Add a JPG, PNG or WebP profile photo up to 5 MB. Edit the name, diet, allergens, budget and address label. Switching cities restores the saved label for that city and clears an existing cart after confirmation. Nearby city detection requires browser permission.
-3. Browse with light or dark appearance, voice search where supported, saved items and order history. Order again rechecks eligibility. Cart → Payment → Confirm simulates UPI or cash on delivery. No real money or delivery is involved.
+3. Browse with light or dark appearance, voice search where supported, saved items and order history. Order again rechecks eligibility. Cart → Payment → Confirm simulates UPI, card or cash on delivery. No real money or delivery is involved.
 4. Explore India opens a multilingual guide with English, Hindi, Bengali and Marathi controls. Menu names and the main checkout remain largely English. Choose preferred foods, view dishes, save hearts or skip the current feature. Comparison uses one identical item per person, city-centre ETA and no fees. It is separate from the profile-filtered ordering menu.
 5. In Genie, try “something spicy under ₹300 in 30 minutes, no peanuts, vegetarian”, followed by “make it two”. Check the total, expand tool activity, then decline or explicitly confirm. Cancel before preparation starts.
 

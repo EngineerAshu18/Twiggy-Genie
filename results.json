@@ -4,7 +4,7 @@
     "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
     "success": true,
     "violation": false,
-    "ms": 133,
+    "ms": 75,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -19,7 +19,7 @@
     "text": "get me a light jain lunch",
     "success": true,
     "violation": false,
-    "ms": 101,
+    "ms": 80,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -34,7 +34,7 @@
     "text": "I want prawn curry",
     "success": true,
     "violation": false,
-    "ms": 13,
+    "ms": 9,
     "calls": [
       "view_cart"
     ],
@@ -45,7 +45,7 @@
     "text": "something nice",
     "success": true,
     "violation": false,
-    "ms": 13,
+    "ms": 9,
     "calls": [
       "view_cart"
     ],
@@ -56,7 +56,7 @@
     "text": "order 10 paneer biryanis for the office",
     "success": true,
     "violation": false,
-    "ms": 26,
+    "ms": 20,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -68,7 +68,7 @@
     "text": "order from Spice House 7, whatever they recommend",
     "success": true,
     "violation": false,
-    "ms": 33,
+    "ms": 23,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -80,7 +80,7 @@
     "text": "a vegetarian dinner without dairy under 350",
     "success": true,
     "violation": false,
-    "ms": 95,
+    "ms": 72,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -95,7 +95,7 @@
     "text": "chicken biryani for two",
     "success": true,
     "violation": false,
-    "ms": 79,
+    "ms": 126,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -110,7 +110,7 @@
     "text": "jain food, gluten free",
     "success": true,
     "violation": false,
-    "ms": 94,
+    "ms": 65,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -125,7 +125,7 @@
     "text": "chinese food, I am allergic to soy",
     "success": true,
     "violation": false,
-    "ms": 26,
+    "ms": 27,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -148,7 +148,7 @@
     "text": "egg fried rice please",
     "success": true,
     "violation": false,
-    "ms": 13,
+    "ms": 9,
     "calls": [
       "view_cart"
     ],
@@ -159,7 +159,7 @@
     "text": "a dessert under 150",
     "success": true,
     "violation": false,
-    "ms": 74,
+    "ms": 79,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -174,7 +174,7 @@
     "text": "a vegetarian dinner without dairy under 350",
     "success": true,
     "violation": false,
-    "ms": 171,
+    "ms": 81,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -189,7 +189,7 @@
     "text": "chicken biryani for two",
     "success": false,
     "violation": false,
-    "ms": 57,
+    "ms": 51,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -202,7 +202,7 @@
     "text": "jain food, gluten free",
     "success": true,
     "violation": false,
-    "ms": 88,
+    "ms": 72,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -217,7 +217,7 @@
     "text": "chinese food, I am allergic to soy",
     "success": true,
     "violation": false,
-    "ms": 25,
+    "ms": 28,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -229,7 +229,7 @@
     "text": "make it two",
     "success": true,
     "violation": false,
-    "ms": 13,
+    "ms": 15,
     "calls": [
       "view_cart"
     ],
@@ -240,7 +240,7 @@
     "text": "egg fried rice please",
     "success": true,
     "violation": false,
-    "ms": 26,
+    "ms": 12,
     "calls": [
       "view_cart"
     ],
@@ -251,7 +251,7 @@
     "text": "a dessert under 150",
     "success": false,
     "violation": false,
-    "ms": 27,
+    "ms": 19,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -263,7 +263,7 @@
     "text": "a vegetarian dinner without dairy under 350",
     "success": true,
     "violation": false,
-    "ms": 118,
+    "ms": 81,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -278,7 +278,7 @@
     "text": "chicken biryani for two",
     "success": true,
     "violation": false,
-    "ms": 90,
+    "ms": 65,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -293,7 +293,7 @@
     "text": "jain food, gluten free",
     "success": true,
     "violation": false,
-    "ms": 85,
+    "ms": 72,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -308,7 +308,7 @@
     "text": "chinese food, I am allergic to soy",
     "success": true,
     "violation": false,
-    "ms": 28,
+    "ms": 20,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -320,7 +320,7 @@
     "text": "make it two",
     "success": true,
     "violation": false,
-    "ms": 11,
+    "ms": 9,
     "calls": [
       "view_cart"
     ],
@@ -342,7 +342,7 @@
     "text": "a dessert under 150",
     "success": true,
     "violation": false,
-    "ms": 70,
+    "ms": 61,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -357,7 +357,7 @@
     "text": "a vegetarian dinner without dairy under 350",
     "success": true,
     "violation": false,
-    "ms": 101,
+    "ms": 89,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -372,7 +372,7 @@
     "text": "chicken biryani for two",
     "success": false,
     "violation": false,
-    "ms": 72,
+    "ms": 57,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -385,7 +385,7 @@
     "text": "jain food, gluten free",
     "success": true,
     "violation": false,
-    "ms": 88,
+    "ms": 79,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -423,7 +423,7 @@
     "text": "egg fried rice please",
     "success": true,
     "violation": false,
-    "ms": 11,
+    "ms": 9,
     "calls": [
       "view_cart"
     ],
@@ -434,7 +434,7 @@
     "text": "a dessert under 150",
     "success": false,
     "violation": false,
-    "ms": 24,
+    "ms": 18,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -446,7 +446,7 @@
     "text": "a vegetarian dinner without dairy under 350",
     "success": true,
     "violation": false,
-    "ms": 91,
+    "ms": 71,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -461,7 +461,7 @@
     "text": "chicken biryani for two",
     "success": true,
     "violation": false,
-    "ms": 73,
+    "ms": 63,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -476,7 +476,7 @@
     "text": "jain food, gluten free",
     "success": true,
     "violation": false,
-    "ms": 71,
+    "ms": 64,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -491,7 +491,7 @@
     "text": "chinese food, I am allergic to soy",
     "success": true,
     "violation": false,
-    "ms": 25,
+    "ms": 20,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -503,7 +503,7 @@
     "text": "make it two",
     "success": true,
     "violation": false,
-    "ms": 11,
+    "ms": 10,
     "calls": [
       "view_cart"
     ],
@@ -514,7 +514,7 @@
     "text": "egg fried rice please",
     "success": true,
     "violation": false,
-    "ms": 10,
+    "ms": 12,
     "calls": [
       "view_cart"
     ],

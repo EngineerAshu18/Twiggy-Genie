@@ -50,3 +50,12 @@ el('prev').onclick=()=>load(Math.max(0,offset-50))
 el('next').onclick=()=>load(offset+50)
 el('reload').onclick=()=>load(offset)
 window.addEventListener('pagehide',lock)
+
+el('csv').onclick=async()=>{
+  try{
+    const r=await fetch('/owner/events.csv',{cache:'no-store',headers:{Authorization:'Bearer '+secret}})
+    if(!r.ok)throw Error('Export unavailable')
+    const url=URL.createObjectURL(await r.blob()),a=document.createElement('a')
+    a.href=url;a.download='twiggy-account-events.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+  }catch(e){el('message').textContent=e.message}
+}

@@ -1,7 +1,17 @@
-# Twiggy शुरू करने का तरीका
+# Twiggy Concierge — सबसे पहले यह पढ़ें
 
-**तुरंत डेमो** के लिए ZIP निकालकर इसी फ़ोल्डर की Twiggy.html खोलें। ऊपर प्रोफ़ाइल में डेमो लॉगिन चुनें। ईमेल demo@twiggy.example और PIN 1234 पहले से भरे हैं। यह साझा डेमो है। इसमें असली निजी जानकारी न डालें।
+**नया AI-first UI देखने के लिए Twiggy.html नहीं खोलना है।** यह केवल पुराने storefront का offline demo है।
 
-**असली अकाउंट और अपने निजी डैशबोर्ड** के लिए [OWNER.md](OWNER.md) के अनुसार सर्वर चलाएँ। दोस्तों को होस्ट की हुई वेबसाइट का लिंक दें। केवल HTML भेजने से आपके पास उनका लॉगिन डेटा नहीं आएगा।
+1. ZIP extract करें। VS Code में वही folder खोलें जिसमें main.py है।
+2. Terminal में:
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python start_private.py
+```
+3. Browser में http://127.0.0.1:8011/ खोलें — नया homepage, voice/text Genie और account actions।
+4. /explore पुराना storefront है; /genie assistant, /studio developer tools और /owner private owner report है।
+5. Gemini key और model ID को private environment में सेट करें। Owner email + SMTP अलग सेटिंग है। किसी भी key को GitHub, HTML या chat में न डालें।
 
-[README.md](README.md) में इंस्टॉलेशन और MCP सेटअप है। [ARCHITECTURE.md](ARCHITECTURE.md) में सिस्टम डिज़ाइन और डेटाबेस हैं। [RELEASE.md](RELEASE.md) में जाँच के नतीजे और सीमाएँ हैं। पेमेंट और डिलीवरी केवल डेमो हैं।
+[CONCIERGE-UPGRADE.md](CONCIERGE-UPGRADE.md) में पूरे setup, deployment, database, model, email, payment और location की जानकारी है। [README.md](README.md), [ARCHITECTURE.md](ARCHITECTURE.md) और [RELEASE.md](RELEASE.md) भी अपडेट किए गए हैं। Payment और delivery अभी simulated हैं।

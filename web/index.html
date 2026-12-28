@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
-  <title>Twiggy · Food delivery</title>
+  <title>Twiggy Genie · Explore</title>
   <link rel="icon" href="/web/assets/twig.svg">
   <link rel="preload" href="/web/assets/hero.webp" as="image">
-  <link rel="stylesheet" href="/web/shop.css">
+  <link rel="stylesheet" href="/web/shop.css?v=20261228-beginner">
 </head>
 <body>
   <header><div class="wrap bar">
@@ -20,11 +20,18 @@
     <button data-go="cart" class="solid"><i data-icon="bag"></i><span>Cart</span><b id="number">0</b></button>
     <button data-go="account" class="user-icon" aria-label="Your account and food preferences"><i data-icon="user"></i></button>
   </div></header>
-  <main class="wrap">
-    <div class="tools"><a id="explore" href="/web/india.html">Explore India ↗</a><button id="compareNow">₹ Compare meals</button><button id="tasteNow">Your tastes</button><button id="languageNow" aria-label="Explore in English, Hindi, Bengali or Marathi">EN · हिन्दी · বাংলা · मराठी</button><button id="appearance">☾ Dark</button></div>
+  <main class="wrap explore-shell">
+    <div class="concierge-nav" aria-label="Concierge navigation"><a href="/">Home</a><a href="/genie">Ask Genie</a><a href="/explore" aria-current="page">Explore</a><a href="/group">Group meal</a><a href="/studio">Developer studio</a></div>
+    <aside class="explore-sidebar" aria-label="Explore navigation"><div class="sidebar-label">Find your way</div>
+    <div class="tools"><a class="shortcut" href="#hero"><span>Browse menu</span><small>Find &amp; add dishes</small></a><a class="genie-nav shortcut" href="/genie"><span>✦ Ask Genie</span><small>Chat or speak naturally</small></a><a class="shortcut" id="explore" href="/web/india.html?v=20261228-beginner"><span>Explore India ↗</span><small>Regional food &amp; places</small></a><button class="shortcut" id="compareNow"><span>₹ Compare meals</span><small>Price, time &amp; ratings</small></button><button class="shortcut" id="tasteNow"><span>Your tastes</span><small>Personalise suggestions</small></button><div class="sidebar-label">Your settings</div><button id="languageNow">Language · English / हिन्दी / বাংলা / मराठी</button><button id="appearance">☾ Dark</button><button data-go="prefs">Diet &amp; location</button><a href="/#start-here">How to use Twiggy ↗</a></div>
+    </aside><div class="explore-content">
+    <section class="explore-intro"><div><h1>Explore your next meal</h1><p>Choose how you want to find food, then review your cart before confirming.</p></div><button data-go="city">⌖ Change city</button></section>
+    <section class="genie-entry" aria-label="AI food ordering">
+      <div class="genie-mark">✦</div><div><h2>Explore with Genie</h2><p>Describe your craving, budget or dietary needs. Continue in the AI conversation to find a meal.</p><form class="ai-ask" action="/genie" method="get"><input name="q" required maxlength="400" aria-label="Ask Genie about food" placeholder="Mujhe spicy paneer ₹300 ke andar chahiye"><button type="submit">Ask Genie ↗</button></form></div>
+    </section>
     <section id="hero">
       <div class="art"></div>
-      <h1>What are you<br><em>craving today?</em><svg viewBox="0 0 49 48" fill="none" aria-hidden="true"><path d="M6 23 17 5M18 31 38 22M23 42 40 43" stroke="#f05d2f" stroke-width="6" stroke-linecap="round"/></svg></h1>
+      <h2>Browse the<br><em>local menu</em><svg viewBox="0 0 49 48" fill="none" aria-hidden="true"><path d="M6 23 17 5M18 31 38 22M23 42 40 43" stroke="#f05d2f" stroke-width="6" stroke-linecap="round"/></svg></h2>
       <form id="search" role="search">
         <i data-icon="search"></i>
         <input type="search" autocomplete="off" id="term" maxlength="160" aria-label="Search food and restaurants" placeholder="Search dishes, restaurants or ‘spicy under ₹300’">
@@ -32,8 +39,8 @@
         <button class="solid" type="submit" aria-label="Search"><span>Search</span><i data-icon="search"></i></button>
       </form>
     </section>
-    <section id="repeat" hidden></section>
-    <section id="categories" aria-label="Browse by craving"></section>
+<section id="repeat" hidden></section>
+    <h2 class="browse-heading">Browse by craving</h2><section id="categories" aria-label="Browse by craving"></section>
     <section id="results">
       <div class="row title"><h2 id="heading">Top picks for you</h2><button data-go="sort" class="sort"><i data-icon="sort"></i><span id="sortLabel">Sort by</span><i data-icon="down"></i></button></div>
       <div id="filters" class="row"></div>
@@ -43,13 +50,14 @@
     </section>
     <footer class="dockFoot">
       <div><b>twiggy<span>.</span></b><p>Find your next favourite.</p></div>
-      <div><h3>Explore</h3><button data-go="home">Browse menu</button><button data-go="saved">Saved dishes</button><button data-go="city">Change location</button></div>
+      <div><h3>Explore</h3><button data-go="home">Browse menu</button><a href="/genie">AI ordering</a><a href="/studio">Developer studio</a><a href="/group">Group meal</a><button data-go="saved">Saved dishes</button><button data-go="city">Change location</button></div>
       <div><h3>My space</h3><button data-go="account">Profile</button><button data-go="orders">My orders</button><button data-go="cart">View cart</button></div>
       <div class="fine"><span>Demo checkout · No money charged</span><a href="#hero">Back to top ↑</a></div>
     </footer>
+    </div>
   </main>
   <nav aria-label="Mobile navigation"><button data-go="home"><i data-icon="home"></i>Home</button><button data-go="saved"><i data-icon="heart"></i>Saved</button><button data-go="orders"><i data-icon="receipt"></i>Orders</button><button data-go="account"><i data-icon="user"></i>Profile</button></nav>
   <dialog aria-labelledby="modalTitle"><div class="row dialogHead"><h2 id="modalTitle"></h2><button class="round" data-go="close" aria-label="Close"><i data-icon="x"></i></button></div><div id="content"></div><div id="error" role="alert"></div></dialog>
   <div id="toast" role="status"></div>
-  <script type="module" src="/web/shop.mjs"></script>
+  <script type="module" src="/web/shop.mjs?v=20261228-beginner"></script>
 </body></html>

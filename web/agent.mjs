@@ -1,3 +1,5 @@
+import {parse} from './search.mjs'
+import {normalize,detectDish,regionFor,language,choose,smallTalk,wantsOptions,isApproval,foodQuestion} from './conversation.mjs?v=20261228-chat'
 export class Genie {
   constructor(token,base='',trace=()=>{}){
     Object.assign(this,{token,base,trace})
@@ -21,15 +23,25 @@ export class Genie {
   async preview(){
     this.second=false
     const cart=this.pending=await this.call('preview_order')
-    return {text:cart.items.map(x=>x.quantity+' × '+x.name).join(', ')+
-      ' • ₹'+cart.total+' • '+cart.eta_minutes+' min. Place this order?',preview:cart}
+    return {text:choose(this.language,'Your bag is ready: ','Tumhara cart ready hai: ','आपका कार्ट तैयार है: ')+cart.items.map(x=>x.quantity+' × '+x.name).join(', ')+
+      ' • ₹'+cart.total+' • '+cart.eta_minutes+' min. '+choose(this.language,'Review and confirm your demo order?','Sab theek hai? Demo order confirm karna hai?','क्या डेमो ऑर्डर की पुष्टि करें?'),preview:cart}
   }
   async turn(input,profile,orders=[]){
-    const t=input.trim().toLowerCase()
+    const t=normalize(input.trim())
+    const lang=this.language=language(input,this.lastUser||'')
+    this.lastUser=input
+    const say=(en,h,hi)=>choose(lang,en,h,hi)
+    const known=detectDish(t)
+    const question=foodQuestion(input,known,lang)
+    const conversational=smallTalk(input,lang)||question
+    const awaitingSearch=this.awaitingSearch
+    this.awaitingSearch=null
+    this.mode='offline';this.provider=null
     const ask=text=>({text,kind:'clarify'})
     const refuse=text=>({text,kind:'refuse'})
-    if(/^(yes|haan|ha|confirm|yes please|हाँ)[.!]?$/.test(t)){
-      if(!this.pending) return ask('Which bag should I review first?')
+    if(isApproval(t)){
+      if(!this.pending&&awaitingSearch)return this.turn(say('show ','dikhao ','दिखाओ ')+awaitingSearch,profile,orders)
+      if(!this.pending) return ask(say('There’s no pending order to confirm. Tell me what you’d like to search or review.','Abhi confirm karne ke liye koi preview nahi hai. Batao kya search ya review karna hai?','अभी पुष्टि के लिए कोई पूर्वावलोकन नहीं है। बताइए क्या खोजना या देखना है?'))
       if(this.pending.requires_second_confirmation&&!this.second){
         this.second=true
         return {text:'This exceeds ₹2,000. Confirm ₹'+this.pending.total+' again?',preview:this.pending}
@@ -39,7 +51,23 @@ export class Genie {
       return {text:'Order placed • ₹'+order.total,order}
     }
     this.pending=null
-    if(/^(no|nope|nahi|नहीं)$/.test(t)) return {text:'Nothing ordered. Your bag is saved.'}
+    if(known&&(/\b(?:don't want|do not want|not interested in|no thanks to)\b/.test(t)||/\b(?:nahi|nahin)\s+(?:chahiye|khana)\b|नहीं चाहिए|नहीं खाना/.test(t))){
+      return {kind:'chat',text:say('Got it. I won’t add '+known+' to your bag. Tell me what you would prefer instead.','Theek hai, '+known+' cart mein add nahi karunga. Koi aur dish batao.','ठीक है, '+known+' कार्ट में नहीं जोड़ूँगा। कोई और व्यंजन बताइए।')}
+    }
+    if(conversational){
+      if(question)this.awaitingSearch=known
+      if(this.interpret){
+        try{
+          const result=await this.interpret(input)
+          if(result?.mode==='llm'&&result.reply&&!result.proposal){
+            this.mode='llm';this.provider=result.provider
+            return {text:String(result.reply).slice(0,700),kind:'chat'}
+          }
+        }catch{}
+      }
+      return {text:conversational,kind:'chat'}
+    }
+    if(/^(no|nope|nahi|नहीं)$/.test(t)) return {text:say('Nothing ordered. Your bag is saved.','Koi order nahi hua. Cart waise hi hai.','कोई ऑर्डर नहीं हुआ। आपका कार्ट सुरक्षित है।')}
     if(/^(review|checkout|preview|check out)/.test(t)) return this.preview()
     if(/^(track|cancel)/.test(t)){
       if(!orders.length) return ask('There are no orders yet. What would you like?')
@@ -47,9 +75,9 @@ export class Genie {
       return {text:order.status.replaceAll('_',' '),order}
     }
     const cart=await this.call('view_cart')
-    const choice=t.match(/^(?:add |order |take )?(?:the )?(first|second|third|1|2|3)(?: one)?$/)
+    const choice=t.match(/^(?:add |order |take )?(?:the )?(first|second|third|1|2|3|pehla|dusra|doosra|teesra|पहला|दूसरा|तीसरा)(?: one| wala| wali)?(?: add kar do| le lo| kar do| वाला)?$/)
     if(choice&&this.choices?.length){
-      const index=({first:1,second:2,third:3}[choice[1]]||+choice[1])-1
+      const index=({first:1,second:2,third:3,pehla:1,dusra:2,doosra:2,teesra:3,'पहला':1,'दूसरा':2,'तीसरा':3}[choice[1]]||+choice[1])-1
       const item=this.choices[index]
       if(!item) return ask('Which suggestion do you mean?')
       const quantity=item.suggestedQty||1
@@ -57,6 +85,31 @@ export class Genie {
       await this.call('add_to_cart',{dish_id:item.id,quantity})
       this.choices=[]
       return this.preview()
+    }
+    const prior=this.choices||[]
+    if(prior.length&&/^(?:which is fastest|fastest|sabse jaldi|jaldi wala|सबसे जल्दी|which is best|best wala|best|सबसे अच्छा|kitne ka hai|price kya hai|कितने का है|how much|price|kitna time|delivery time|कितना समय)$/.test(t)){
+      const list=[...prior]
+      if(/fastest|jaldi|जल्दी/.test(t))list.sort((a,b)=>a.eta_minutes-b.eta_minutes)
+      else if(/best|अच्छा/.test(t))list.sort((a,b)=>b.rating-a.rating)
+      const selected=list.slice(0,/fastest|jaldi|जल्दी|best|अच्छा/.test(t)?1:3)
+      return {text:selected.map(x=>x.name+' · ₹'+x.price+' · '+x.eta_minutes+' min · ★ '+x.rating).join(' / '),dishes:selected}
+    }
+    const refine=({'aur sasta':'cheaper','kuch sasta dikhao':'cheaper','sasta wala':'cheaper','aur dikhao':'show more','kuch aur dikhao':'show more','और दिखाओ':'show more','और सस्ता':'cheaper','aur teekha':'spicier','sabse sasta':'which is cheapest','सबसे सस्ता':'which is cheapest'})[t]||t
+    if(prior.length&&/^(which is (cheapest|spiciest)|cheaper|spicier|show more|kuch aur dikhao)[?.!]*$/.test(refine)){
+      const old=this.lastOptions
+      if(refine.includes('cheapest')||refine.includes('spiciest')){
+        const x=[...prior].sort((a,b)=>refine.includes('cheapest')?a.price-b.price:b.spice_level-a.spice_level)[0]
+        return {text:x.name+' · ₹'+x.price+' · heat '+x.spice_level+'/5',dishes:[x]}
+      }
+      if(old){
+        const cap=Math.min(old.max_price,refine==='cheaper'?Math.min(...prior.map(x=>x.price))-1:old.max_price)
+        if(cap<1)return ask('There is no cheaper match.')
+        const {dishes}=await this.call('search_restaurants',{...old,max_price:cap,min_spice:refine==='spicier'?Math.min(5,Math.max(...prior.map(x=>x.spice_level))+1):old.min_spice})
+        const more=dishes.filter(x=>!prior.some(y=>y.id===x.id)).slice(0,6).map(x=>({...x,suggestedQty:prior[0].suggestedQty||1}))
+        if(!more.length)return ask('No more matches within your original limits.')
+        this.choices=more
+        return {text:say('Here are some more choices within your original limits.','Ye aur options hain, tumhare original budget aur preferences ke andar.','आपकी पहले वाली प्राथमिकताओं और बजट के अंदर ये कुछ और विकल्प हैं।'),dishes:more}
+      }
     }
     this.choices=[]
     const swap=/swap|replace|less spicy|kam teekha/.test(t)
@@ -79,8 +132,9 @@ export class Genie {
       await this.call('add_to_cart',{dish_id:last.items[0].id,quantity:last.items[0].quantity})
       return this.preview()
     }
-    if(!cart.total) this.constraints=null
-    const allergy=[...profile.allergens,...(this.constraints?.allergy||[])]
+    if(!cart.total&&!prior.length) this.constraints=null
+    const parsed=parse(t)
+    const allergy=[...profile.allergens,...(this.constraints?.allergy||[]),...parsed.avoid]
     for(const a of ['peanut','dairy','tree nut','soy','gluten','shellfish','egg']){
       if(new RegExp('(no |without |allergic to |avoid |bina )'+a+'|'+a+'[ -]free').test(t)) allergy.push(a.replace(' ','_'))
     }
@@ -90,17 +144,45 @@ export class Genie {
        (allergy.includes('dairy')&&/paneer|butter/.test(t)))
       return refuse('That dish conflicts with your allergies. Try a different ingredient.')
     const qty=swap?target.quantity:Number(t.match(/\b(\d+)\s+(?:portions|paneer|chicken|plates|biryanis)/)?.[1]||(/for two|for 2/.test(t)?2:1))
-    const limit=Number(t.match(/(?:under|below|budget|₹|rs\.?)\s*₹?\s*(\d+)/)?.[1]||t.match(/(\d+)\s*(?:ke andar|के अंदर)/)?.[1]||profile.budget)
+    const limit=Number(Number.isFinite(parsed.cap)?parsed.cap:t.match(/(?:under|below|budget|₹|rs\.?)\s*₹?\s*(\d+)/)?.[1]||t.match(/(\d+)\s*(?:ke andar|के अंदर)/)?.[1]||profile.budget)
     const cap=Math.min(profile.budget,limit,this.constraints?.cap??Infinity)
     const available=cap-cart.total+(swap?target.quantity*target.price:0)
-    const spicy=/spicy|teekha|tikha|तीखा/.test(t)
-    const mild=/less spicy|mild|kam teekha|not spicy/.test(t)
-    const eta=Number(t.match(/(\d+)\s*(?:min|मिनट)/)?.[1]||999)
-    const diet=/jain/.test(t)?'jain':/\bveg(etarian)?\b/.test(t)&&!(/non.?veg/.test(t))?'veg':''
-    const cuisine=/dessert|sweet/.test(t)?'Desserts':/chinese/.test(t)?'Chinese':/south indian/.test(t)?'South Indian':/north indian/.test(t)?'North Indian':''
-    const from=t.match(/from (.+?)(?:,|$)/)?.[1]
-    const query=from||((swap?t.split(/for |with /).at(-1):t).match(/chicken biryani|paneer biryani|egg fried rice|prawn curry|dal makhani|gulab jamun|paneer|biryani|dosa|chicken|salad|noodles|idli|chaat|thali|paratha|puri|rice|khichdi|vada|brownie|fish|mutton|pav|chole|rasmalai|बिरयानी|डोसा/)?.[0]||'').replace('बिरयानी','biryani').replace('डोसा','dosa')
-    if(!query&&!cuisine&&!spicy&&!diet&&!mild&&!swap&&limit===profile.budget&&eta===999&&!/lunch|dinner|breakfast|light|suggest/.test(t))
+    const spicy=parsed.spicy||/spicy|teekha|tikha|तीखा/.test(t)
+    const mild=parsed.mild||/less spicy|mild|kam teekha|not spicy/.test(t)
+    const eta=Number.isFinite(parsed.eta)?parsed.eta:Number(t.match(/(\d+)\s*(?:min|मिनट)/)?.[1]||999)
+    let diet=parsed.diet==='jain'?'jain':parsed.diet==='veg'?'veg':/jain/.test(t)?'jain':/\bveg(etarian)?\b/.test(t)&&!(/non.?veg/.test(t))?'veg':''
+    let cuisine=(parsed.sweet||/dessert|sweet/.test(t))?'Desserts':/chinese/.test(t)?'Chinese':/south indian/.test(t)?'South Indian':/north indian/.test(t)?'North Indian':''
+    const from=input.trim().toLowerCase().match(/from (.+?)(?:,|$)/)?.[1]
+    let query=from||((swap?t.split(/for |with /).at(-1):t).match(/chicken biryani|paneer biryani|egg fried rice|prawn curry|dal makhani|gulab jamun|paneer|biryani|dosa|chicken|salad|noodles|idli|chaat|thali|paratha|puri|rice|khichdi|vada|brownie|fish|mutton|pav|chole|rasmalai|बिरयानी|डोसा/)?.[0]||'').replace('बिरयानी','biryani').replace('डोसा','dosa')
+    if(known&&!from&&!swap&&(!query||known.length>query.length&&known.includes(query)))query=known
+    // A server-side model may interpret discovery intent, but never receives write tools.
+    // Explicit local filters win; model can only narrow price/ETA/spice.
+    let proposal=null
+    this.mode='offline'
+    if(this.interpret&&!swap){
+      try{
+        const result=await this.interpret(t)
+        if(result?.mode==='llm'&&result.reply&&!result.proposal&&!query&&!cuisine&&!spicy&&!diet&&!mild&&limit===profile.budget&&eta===999&&!wantsOptions(t)){
+          this.mode='llm';this.provider=result.provider;this.choices=prior
+          // Text is informational only; it never becomes a tool command.
+          return {text:String(result.reply).slice(0,700),kind:'chat'}
+        }
+        if(result?.mode==='llm'&&result.proposal){
+          proposal=result.proposal
+          this.mode='llm'
+          this.provider=result.provider
+          if(!query&&!from)query=proposal.query||''
+          if(!cuisine)cuisine=proposal.cuisine||''
+          if(proposal.diet==='jain'||(!diet&&['veg','eggetarian'].includes(proposal.diet)))diet=proposal.diet
+          for(const a of proposal.exclude_allergens||[])if(!allergy.includes(a))allergy.push(a)
+        }
+      }catch{}
+    }
+    if(!query&&!from&&!cuisine&&!proposal&&!swap&&wantsOptions(t)){
+      const candidate=parsed.words.filter(w=>!['haiu','want','eat','feel','like','craving','looking','try','get','would','can','milega','mil','sakta','recommend','options','want','today','aaj','kya','mann','man','need','hungry','hai','hun','hoon','ho'].includes(w)).join(' ').trim()
+      if(candidate&&candidate.length<=60)query=candidate
+    }
+    if(!proposal&&!query&&!cuisine&&!spicy&&!diet&&!mild&&!swap&&limit===profile.budget&&eta===999&&!/lunch|dinner|breakfast|light|suggest|surprise/.test(t))
     {
       if(this.suggest){
         const params=await this.suggest(t)
@@ -112,16 +194,48 @@ export class Genie {
           }
         }
       }
-      return ask('What would you prefer — a dosa, biryani or something spicy?')
+      return ask(say('I didn’t quite understand that. Are you looking for a particular dish, a nearby restaurant, or help with your order?','Samajhne mein thodi dikkat hui. Koi khaas dish chahiye, paas ka restaurant dhoondhna hai, ya order mein help chahiye?','मैं आपकी बात पूरी तरह समझ नहीं पाया। कोई खास व्यंजन चाहिए, पास का रेस्टोरेंट ढूँढना है या ऑर्डर में मदद चाहिए?'))
     }
-    this.constraints={cap,allergy:[...new Set(allergy)]}
+    if(this.constraints?.diet==='jain'||(!diet&&this.constraints?.diet))diet=this.constraints.diet
+    this.constraints={cap:Math.min(cap,proposal?.max_price??Infinity),allergy:[...new Set(allergy)],diet,eta:Math.min(eta,this.constraints?.eta??999,proposal?.max_eta_minutes??999)}
+    if(cart.items.some(x=>x.allergens.some(a=>allergy.includes(a))))return refuse('Your current bag contains an ingredient you just asked to avoid. Remove that dish before continuing.')
     const options={query,cuisine,diet,min_spice:spicy&&!mild?4:1,max_spice:mild?(swap?target.spice_level-1:2):5,
-      exclude_allergens:allergy,max_price:Math.floor(available/qty),max_eta_minutes:eta,
+      exclude_allergens:allergy,max_price:Math.floor(available/qty),max_eta_minutes:this.constraints.eta,
       restaurant_id:cart.items.length&&!(swap&&cart.items.length===1)?cart.items[0].restaurant_id:'',limit:120}
+    if(proposal){options.max_price=Math.min(options.max_price,Math.floor((proposal.max_price-cart.total+(swap?target.quantity*target.price:0))/qty));options.max_eta_minutes=Math.min(options.max_eta_minutes,proposal.max_eta_minutes);options.min_spice=Math.max(options.min_spice,proposal.min_spice);options.max_spice=Math.min(options.max_spice,proposal.max_spice)}
+    if(options.max_price<1||options.min_spice>options.max_spice)return ask(say('There is no room within your current limits. Your bag is unchanged. Would you like to review your bag or change the request?','Abhi budget ya preference mein match karna possible nahi hai. Cart nahi badla. Cart review karna hai?','वर्तमान बजट या प्राथमिकताओं में विकल्प नहीं है। कार्ट नहीं बदला। क्या कार्ट देखें?'))
+    this.lastOptions={...options}
+    const combo=t.match(/^(?:add |order |get me )?(\d+|one|two|three)\s+([a-z ]+?)\s+and\s+(?:(\d+|one|two|three|a|an)\s+)?([a-z ]+?)(?:\s+(?:under|in|within)\b.*)?$/)
+    if(combo&&!swap){
+      const num=x=>({one:1,two:2,three:3,a:1,an:1}[x]||Number(x||1))
+      const first=num(combo[1]),second=num(combo[3])
+      if(first>12||second>12)return ask('Choose up to 12 portions of each dish.')
+      const names=[combo[2].trim(),combo[4].trim()]
+      const filters={...options,limit:500,max_price:Math.floor(available)}
+      const [left,right]=await Promise.all(names.map(query=>this.call('search_restaurants',{...filters,query})))
+      let pair=null
+      for(const a of left.dishes)for(const b of right.dishes){
+        if(a.id===b.id||a.restaurant_id!==b.restaurant_id||a.price*first+b.price*second>available)continue
+        if(!pair||a.price*first+b.price*second<pair[0].price*first+pair[1].price*second)pair=[a,b]
+      }
+      if(!pair)return ask('No single open kitchen has both dishes within your limits. Nothing was added.')
+      const expected=Object.fromEntries(cart.items.map(x=>[x.id,x.quantity])),items={...expected}
+      items[pair[0].id]=(items[pair[0].id]||0)+first;items[pair[1].id]=(items[pair[1].id]||0)+second
+      const res=await fetch(this.base+'/api/bag',{method:'PUT',headers:{Authorization:'Bearer '+this.token,'Content-Type':'application/json'},body:JSON.stringify({items,expected})})
+      if(!res.ok)return ask('Your cart changed or the combo is no longer eligible. Nothing was added.')
+      return this.preview()
+    }
     let {dishes}=await this.call('search_restaurants',options)
     if(query&&!from) dishes=dishes.filter(x=>x.name.toLowerCase().includes(query))
     if(swap) dishes=dishes.filter(x=>x.id!==target.id)
     if(!dishes.length){
+      if(query&&!from&&!swap&&!['biryani','dosa','rice','paneer','chicken','dal','thali','salad','noodles','paratha','puri','vada','fish','mutton'].includes(query)&&regionFor(query).length){
+        const regions=regionFor(query).join(', ')
+        return {kind:'refuse',regional:{dish:query,city:profile.city},text:say(
+          'I couldn’t find '+query+' in the orderable menu for '+profile.city+' with your current preferences and budget. It appears in our regional guide ('+regions+'). I can help you discover places serving it through Maps; check availability and ingredients with the restaurant. Your bag is unchanged.',
+          profile.city+' mein tumhare current budget aur preferences ke hisaab se '+query+' orderable menu mein nahi mila. Ye '+regions+' ki regional guide mein hai. Maps par places explore kar sakte ho; restaurant se availability aur ingredients confirm kar lena. Cart nahi badla.',
+          profile.city+' में आपके बजट और प्राथमिकताओं के अनुसार '+query+' ऑर्डर मेनू में नहीं मिला। यह '+regions+' की क्षेत्रीय गाइड में है। मैप पर जगहें देख सकते हैं; उपलब्धता और सामग्री रेस्टोरेंट से जाँचें। कार्ट नहीं बदला।')}
+      }
       if(cuisine==='Desserts'&&!swap&&!from)return refuse('No dessert matches your diet, allergies and budget here. Your bag is unchanged. Would you like to browse other categories?')
       if(!from&&!swap&&!cart.items.length&&qty<=2&&query==='chicken biryani'){
         const other=await this.call('search_restaurants',{...options,query:'',cuisine:''})
@@ -133,12 +247,13 @@ export class Genie {
         }
       }
       if(qty>1) return ask('No matching portions within ₹'+cap+'. '+(qty>=5?'Orders over ₹2,000 need two confirmations. ':'')+'Try another dish or quantity?')
-      return refuse('No match within these limits. I kept your preferences unchanged. Try another dish or cuisine.')
+      return refuse(query?say('I couldn’t find '+query+' in '+profile.city+' within your current limits. Your bag is unchanged. Want to try a different dish or browse the regional guide?',profile.city+' mein '+query+' tumhare budget aur preferences ke andar nahi mila. Cart nahi badla. Koi aur dish try karein?','आपकी सीमाओं के अंदर '+profile.city+' में '+query+' नहीं मिला। कार्ट नहीं बदला। कोई और व्यंजन देखें?'):'No match within these limits. I kept your preferences unchanged. Try another dish or cuisine.')
     }
     if(/light/.test(t)) dishes.sort((a,b)=>Number(/salad|idli|khichdi/i.test(b.name))-Number(/salad|idli|khichdi/i.test(a.name)))
-    if(/^(show|find|suggest|browse|search)/.test(t)){
-      this.choices=dishes.slice(0,6)
-      return {text:'Here are my picks within your limits.',dishes:this.choices}
+    if(/^(show|find|suggest|browse|search|surprise)/.test(t)||(wantsOptions(t)||/\b(suggest|recommend|dikhao|batao)\b/.test(t))&&!/\b(order|add|mangwa)\b/.test(t)||proposal&& !/^(order|add|get me)/.test(t)){
+      if(/surprise/.test(t))dishes=dishes.slice(0,12).sort(()=>Math.random()-.5)
+      this.choices=dishes.slice(0,6).map(x=>({...x,suggestedQty:qty}))
+      return {text:say('I found '+(query?'some '+query+' options':'some meals')+' in '+profile.city+' within your limits. Pick a card, or tell me “first one”, “cheaper” or “show more”.','Maine '+profile.city+' mein '+(query?query+' ke':'khane ke')+' options tumhare budget aur preferences ke andar dhoondhe hain. Koi card choose karo, ya bolo “pehla wala”, “aur sasta” ya “aur dikhao”.',profile.city+' में आपके बजट और प्राथमिकताओं के अनुसार विकल्प मिले हैं। कार्ड चुनें या कहें “पहला”, “और सस्ता” या “और दिखाओ”।'),dishes:this.choices}
     }
     const pick=dishes[0]
     const menu=await this.call('get_menu',{restaurant_id:pick.restaurant_id})

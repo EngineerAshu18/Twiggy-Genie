@@ -3,8 +3,10 @@ from contextlib import contextmanager, asynccontextmanager
 from contextvars import ContextVar
 from typing import Literal
 from pathlib import Path
-from fastapi import FastAPI, Request, HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import FastAPI, Request, HTTPException, BackgroundTasks
+from fastapi.responses import FileResponse, StreamingResponse, Response
+from concierge import notify, nearest
+import csv, io
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from mcp.server.fastmcp import FastMCP
@@ -86,6 +88,7 @@ def create(p,email=None,pw=None):
         except IntegrityError: raise HTTPException(409,'Email already registered')
         if email:
             c.execute('INSERT INTO login_stats(uid,joined) VALUES(?,?)',(user,time.time()))
+            c.execute('INSERT INTO login_events(uid,event,occurred) VALUES(?,?,?)',(user,'signup',time.time()))
         return issue(c,user)
 
 @contextmanager
@@ -135,6 +138,7 @@ class Cart(BaseModel):
     requires_second_confirmation:bool=False
 
 class Order(Cart):
+    payment_method:Literal['demo','demo_upi','demo_card','demo_cod']='demo'
     order_id:str
     status:str
     created:float
@@ -237,6 +241,10 @@ def preview_order()->Cart:
 
 @mcp.tool()
 def place_order(confirmation_id:str,second_confirmation:bool=False)->Order:
+    """Place a simulated order only after user approval of a valid preview; repeat approval above INR 2000."""
+    return commit_order(confirmation_id,second_confirmation,'demo')
+
+def commit_order(confirmation_id,second_confirmation,payment_method):
     """Only after explicit yes. Ask again above INR 2000 and pass second_confirmation."""
     with state() as s:
         a=s['preview']
@@ -245,7 +253,7 @@ def place_order(confirmation_id:str,second_confirmation:bool=False)->Order:
             raise ValueError('Preview expired or changed. Review again.')
         if result.total>2000 and not second_confirmation: raise ValueError('Ask again above ₹2,000')
         order=Order(**result.model_dump(),order_id=secrets.token_hex(6),status='PLACED',
-                    created=time.time(),address=s['profile']['address'])
+                    created=time.time(),address=s['profile']['address'],payment_method=payment_method)
         s['orders'].insert(0,order.model_dump())
         s.update(cart={},preview=None)
         return order
@@ -282,7 +290,7 @@ async def lifespan(app):
 app=FastAPI(lifespan=lifespan)
 from starlette.middleware.gzip import GZipMiddleware
 app.add_middleware(GZipMiddleware, minimum_size=2048, compresslevel=4)
-from planner import router
+from planner import router, provider_config
 app.include_router(router)
 
 def resolve_user(token):
@@ -306,7 +314,7 @@ def throttled(key, limit):
 @app.middleware('http')
 async def auth(request:Request,call_next):
     path=request.url.path
-    limits={'/owner/report':20,'/api/login':20,'/api/signup':10,'/api/eval/token':180,'/api/suggest':45}
+    limits={'/owner/report':20,'/owner/events.csv':10,'/api/genie/intent':30,'/api/login':20,'/api/signup':10,'/api/eval/token':180,'/api/suggest':45,'/api/genie/interpret':45,'/api/groups':15}
     if path in limits and throttled((request.client.host if request.client else '',path),limits[path]):
         from fastapi.responses import JSONResponse
         return JSONResponse({'detail':'Please wait a minute and try again.'},429,headers={'Retry-After':'60'})
@@ -331,10 +339,13 @@ async def auth(request:Request,call_next):
 def token(p:Profile): return create(p)
 
 @app.post('/api/signup')
-def signup(a:Account): return create(Profile(),a.email.lower(),password(a.password,secrets.token_bytes(16)))
+def signup(a:Account,background:BackgroundTasks):
+    result=create(Profile(),a.email.lower(),password(a.password,secrets.token_bytes(16)))
+    background.add_task(notify,'signup')
+    return result
 
 @app.post('/api/login')
-def login(a:Account):
+def login(a:Account,background:BackgroundTasks):
     with db() as c:
         row=c.execute('SELECT id,pw FROM users WHERE email=?',(a.email.lower(),)).fetchone()
         if not row or not secrets.compare_digest(row[1],password(a.password,row[1][:16])):
@@ -342,11 +353,49 @@ def login(a:Account):
         c.execute("""INSERT INTO login_stats(uid,successes,last_login) VALUES(?,1,?)
             ON CONFLICT(uid) DO UPDATE SET successes=login_stats.successes+1,
             last_login=excluded.last_login""",(row[0],time.time()))
-        return issue(c,row[0])
+        c.execute('INSERT INTO login_events(uid,event,occurred) VALUES(?,?,?)',(row[0],'login',time.time()))
+        result=issue(c,row[0])
+    background.add_task(notify,'login')
+    return result
 
 @app.post('/api/logout')
 def logout(request:Request):
     with db() as c: c.execute('DELETE FROM sessions WHERE hash=?',(digest(request.headers['authorization'][7:]),))
+
+@app.post('/api/mcp-token')
+def mcp_token():
+    with db() as c: return issue(c,uid.get())
+
+@app.get('/api/mcp-token')
+def mcp_tokens():
+    with db(False) as c:
+        rows=c.execute('SELECT hash,expires FROM sessions WHERE uid=? AND expires>?',(uid.get(),time.time())).fetchall()
+    return {'sessions':[{'id':h[:16],'expires':e} for h,e in rows]}
+
+@app.delete('/api/mcp-token/{session_id}')
+def revoke_token(session_id:str,request:Request):
+    if not re.fullmatch('[0-9a-f]{16}',session_id): raise HTTPException(400,'Invalid session')
+    if digest(request.headers['authorization'][7:]).startswith(session_id): raise HTTPException(400,'Use sign out for this session')
+    with db() as c: c.execute('DELETE FROM sessions WHERE uid=? AND hash LIKE ?',(uid.get(),session_id+'%'))
+    return {'ok':True}
+
+class Coordinates(BaseModel):
+    lat:float=Field(ge=-90,le=90)
+    lng:float=Field(ge=-180,le=180)
+
+@app.post('/api/location/resolve')
+def resolve_location(data:Coordinates):
+    return nearest(data.lat,data.lng,centers)
+
+class DemoCheckout(BaseModel):
+    confirmation_id:str=Field(min_length=16,max_length=128)
+    method:Literal['demo_upi','demo_card','demo_cod']
+    second_confirmation:bool=False
+
+@app.post('/api/checkout/demo')
+def demo_checkout(body:DemoCheckout):
+    try: return commit_order(body.confirmation_id,body.second_confirmation,body.method)
+    except ValueError as e: raise HTTPException(409,str(e))
 
 @app.get('/api/me')
 def me():
@@ -355,6 +404,8 @@ def me():
 
 @app.put('/api/profile')
 def profile(p:Profile):
+    if (p.lat is None)!=(p.lng is None): raise HTTPException(422,'Provide both coordinates or neither')
+    if p.lat is not None and nearest(p.lat,p.lng,centers)['city']!=p.city: raise HTTPException(422,'Coordinates are outside the selected demo city')
     with state() as s:
         if p.city!=s['profile']['city']: s['cart'].clear()
         s.update(profile=p.model_dump(),preview=None)
@@ -390,6 +441,25 @@ async def commerce(name:str,args:dict):
 def health():
     with db(False) as c: c.execute('SELECT 1').fetchone()
     return {'ok':True,'restaurants':len(stores),'dishes':len(dishes)}
+
+@app.get('/system/locations')
+def system_locations():
+    city_names={t.strip() for row in Path('web/regions.txt').read_text().splitlines() if '|' in row for t in row.split('|')[1].split(',') if t.strip()}
+    return {'ordering':list(centers),'discovery':sorted(city_names|set(centers))}
+
+@app.get('/system/status')
+def system_status():
+    with db(False) as c: c.execute('SELECT 1').fetchone()
+    result={'payment':'simulation_only','api':'ready','database':'PostgreSQL' if DSN else 'SQLite','planner':provider_config(),
+            'restaurants':len(stores),'dishes':len(dishes),'cities':list(centers)}
+    try:
+        rows=json.loads(Path('results.json').read_text())
+        good=sum(bool(r['success']) for r in rows)
+        result['evaluation']={'cases':len(rows),'success':good,'violations':sum(bool(r['violation']) for r in rows),
+                              'avg_calls':round(sum(len(r['calls']) for r in rows)/len(rows),2),
+                              'scope':'Committed local first-turn evaluation; not a live test'}
+    except (OSError,ValueError,KeyError,ZeroDivisionError): result['evaluation']=None
+    return result
 
 @app.get('/api/discover')
 def discover():
@@ -427,7 +497,7 @@ def load_catalog():
 
 catalog_index=tuple(load_catalog())
 
-from fastapi import Query
+from fastapi import Query, Header
 from typing import Annotated
 
 @app.get("/india/catalog")
@@ -458,7 +528,18 @@ def compare(city:Annotated[str,Query(max_length=50)],budget:Annotated[int,Query(
     return dict(items=result[:6],total=len(result),demo=True)
 
 @app.get('/')
-def home(): return FileResponse('web/index.html')
+def home(): return FileResponse('web/landing.html')
+@app.get('/explore',include_in_schema=False)
+def explore(): return FileResponse('web/index.html')
+@app.get('/genie',include_in_schema=False)
+def genie_page(): return FileResponse('web/kitchen.html')
+
+@app.get('/studio',include_in_schema=False)
+def studio_page(): return FileResponse('web/studio.html')
+
+@app.get('/group',include_in_schema=False)
+def group_page(): return FileResponse('web/group.html')
+
 @app.get('/owner',include_in_schema=False)
 def owner_page():
     return FileResponse('web/owner.html')
@@ -480,6 +561,94 @@ def owner_report(request:Request,offset:Annotated[int,Query(ge=0,le=100000000)]=
             ORDER BY u.id DESC LIMIT 50 OFFSET ?""",(offset,)).fetchall()
     return dict(registered=registered,unique=unique,total=total,
                 rows=[dict(email=e,joined=j,logins=n,last=t) for e,j,n,t in records])
+
+@app.get('/owner/events.csv',include_in_schema=False)
+def owner_events(request:Request):
+    secret=os.getenv('TWIGGY_OWNER_KEY','').strip()
+    if len(secret)<32: raise HTTPException(404,'Owner access is disabled')
+    if not secrets.compare_digest(request.headers.get('authorization','').encode(),('Bearer '+secret).encode()):
+        raise HTTPException(401,'Invalid owner key')
+    with db(False) as c:
+        records=c.execute("SELECT u.email,e.event,e.occurred FROM login_events e JOIN users u ON u.id=e.uid ORDER BY e.id DESC LIMIT 10000").fetchall()
+    from datetime import datetime, timezone
+    out=io.StringIO(); writer=csv.writer(out)
+    writer.writerow(['email','event','utc_timestamp'])
+    for email,event,occurred in records:
+        # Avoid spreadsheet formula execution from user-entered values.
+        if email.lstrip().startswith(('=','+','-','@','\t','\r','\n')): email="'"+email
+        writer.writerow([email,event,datetime.fromtimestamp(occurred,timezone.utc).isoformat()])
+    return Response(out.getvalue(),media_type='text/csv',headers={'Content-Disposition':'attachment; filename="twiggy-account-events.csv"','Cache-Control':'no-store'})
+
+class GroupEdit(BaseModel):
+    dish_id:str
+    quantity:int=Field(ge=0,le=12)
+
+def group_read(c,key,write=False):
+    if not re.fullmatch(r'[a-zA-Z0-9_-]{24,64}',key): raise HTTPException(404,'Group not found')
+    row=c.execute('SELECT host,expires,payload FROM meal_groups WHERE id=?'+(' FOR UPDATE' if write and DSN else ''),(digest(key),)).fetchone()
+    if not row or row[1]<time.time(): raise HTTPException(404,'Group expired or not found')
+    return row[0],json.loads(row[2])
+
+def group_response(host,g):
+    return {'host':host==uid.get(),'city':g['city'],'restaurant_id':g['restaurant_id'],
+            'items':[{'dish_id':k,'name':dishes[k]['name'],'quantity':q,'price':dishes[k]['price'],'mine':str(uid.get())==member}
+                     for member,lines in g['lines'].items() for k,q in lines.items()],
+            'members':len(g['lines'])}
+
+@app.post('/api/groups')
+def group_create():
+    with state(False) as s:
+        p=s['profile']
+    key=secrets.token_urlsafe(24)
+    g={'city':p['city'],'restaurant_id':None,'lines':{}}
+    with db() as c:
+        c.execute('DELETE FROM meal_groups WHERE expires<?',(time.time(),))
+        c.execute('INSERT INTO meal_groups VALUES(?,?,?,?)',(digest(key),uid.get(),time.time()+86400,json.dumps(g)))
+    return {'invite':key,**group_response(uid.get(),g)}
+
+@app.get('/api/groups/shared')
+def group_get(key:Annotated[str,Header(alias="X-Group-Invite")]):
+    with db(False) as c: host,g=group_read(c,key)
+    return group_response(host,g)
+
+@app.put('/api/groups/shared')
+def group_edit(key:Annotated[str,Header(alias="X-Group-Invite")],body:GroupEdit):
+    with state(False) as s: p=s['profile']
+    with db() as c:
+        host,g=group_read(c,key,True)
+        if p['city']!=g['city']: raise HTTPException(400,'Choose the group city in your profile first')
+        d=dishes.get(body.dish_id)
+        if not d: raise HTTPException(400,'Unknown dish')
+        mine=g['lines'].get(str(uid.get()),{})
+        if body.quantity:
+            try: detail(p,d,body.quantity)
+            except ValueError as e: raise HTTPException(400,str(e))
+            if g['restaurant_id'] and d['restaurant_id']!=g['restaurant_id']: raise HTTPException(400,'Choose the same kitchen')
+            g['restaurant_id']=d['restaurant_id']
+            mine[body.dish_id]=body.quantity
+        else: mine.pop(body.dish_id,None)
+        if len(mine)>12 or sum(dishes[k]['price']*q for k,q in mine.items())>p['budget']: raise HTTPException(400,'Your proposal exceeds your personal limits')
+        if mine: g['lines'][str(uid.get())]=mine
+        else: g['lines'].pop(str(uid.get()),None)
+        if not g['lines']: g['restaurant_id']=None
+        if len(g['lines'])>20: raise HTTPException(400,'Group is full')
+        c.execute('UPDATE meal_groups SET payload=? WHERE id=?',(json.dumps(g),digest(key)))
+    return group_response(host,g)
+
+@app.post('/api/groups/shared/import')
+def group_import(key:Annotated[str,Header(alias="X-Group-Invite")]):
+    with db(False) as c: host,g=group_read(c,key)
+    if host!=uid.get(): raise HTTPException(403,'Only the host can import')
+    merged={}
+    for lines in g['lines'].values():
+        for k,q in lines.items(): merged[k]=merged.get(k,0)+q
+    if not merged: raise HTTPException(400,'Group is empty')
+    with state() as s:
+        if s['cart']: raise HTTPException(409,'Empty your current cart first')
+        if len(merged)>25 or max(merged.values())>99: raise HTTPException(400,'Group is too large')
+        s.update(cart=merged,preview=None)
+        try: return cart(s)
+        except ValueError as e: raise HTTPException(400,str(e))
 
 app.mount('/web',StaticFiles(directory='web'))
 app.mount('/',remote)
