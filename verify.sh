@@ -13,6 +13,8 @@ python test_planner.py
 python integration.py
 node regression.mjs
 node test_next_agent.mjs
+node test_conversation.mjs
+node test_chat_context.mjs
 python test_next.py
 python test_concierge.py
 node storefront.mjs

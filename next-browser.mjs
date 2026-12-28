@@ -18,6 +18,30 @@ for(const engine of [chromium,firefox,webkit]){
   assert.match(await page.locator('.engine-note').innerText(),/Local assistant\s*·\s*commerce checks/)
   await page.screenshot({path:'genie-'+engine.name()+'-'+width+'.png'})
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+  // Real UI regression: discovery city is sticky, and ambiguous orders never auto-add.
+  const ask=async text=>{
+   const notes=await page.locator('.engine-note').count()
+   await page.locator('#message').fill(text);await page.locator('#composer .send').click()
+   await page.waitForFunction(n=>document.querySelectorAll('.engine-note').length===n+1&&!document.querySelector('#live'),notes)
+  }
+  for(const text of ['Lucknow mein 200 rupaye ke andar kuch veg suggest karo','Bina pyaz lahsun ke kuch batao','Kuch aur suggest karo, budget wahi rahega','Isko order karna hai']){
+   await ask(text)
+   const reply=page.locator('.reply').last()
+   assert.match(await reply.innerText(),/Lucknow/)
+   assert.match(await reply.innerText(),/₹200/)
+   assert.match(await reply.locator('a').first().getAttribute('href'),/city=Lucknow/)
+  }
+  assert.match(await page.locator('#location').innerText(),/Lucknow/)
+  assert.equal(await page.locator('#qty').innerText(),'0')
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+  await ask('Bengaluru mein kuch aur suggest karo')
+  assert.equal(await page.locator('#location').innerText(),'Bengaluru')
+  if(width===375)await page.locator('[data-act=nav]').click()
+  await page.locator('[data-act=new]').click();await page.locator('#cards article').first().waitFor()
+  await ask('Show dosa under ₹300')
+  await ask('Isko order karna hai')
+  assert.match(await page.locator('.reply').last().innerText(),/number/)
+  assert.equal(await page.locator('#qty').innerText(),'0')
   await page.goto(base+'/studio');await page.locator('#tools button').first().waitFor();await page.locator('#run').click();await page.locator('#timing').filter({hasText:'Tool returned'}).waitFor()
   await page.locator('[data-trap="0"]').click();await page.locator('#trapResult').filter({hasText:'PASS'}).waitFor()
   await page.screenshot({path:'studio-'+engine.name()+'-'+width+'.png'})

@@ -5,6 +5,20 @@ from pathlib import Path
 import uvicorn
 os.chdir(Path(__file__).resolve().parent)
 os.umask(0o077)
+
+# Load private local configuration without overriding exported variables.
+env_file = Path('.env')
+if env_file.is_file():
+    for line in env_file.read_text().splitlines():
+        name, sep, value = line.partition('=')
+        name = name.strip()
+        if sep and name in {
+            'GEMINI_API_KEY',
+            'GEMINI_MODEL',
+            'GEMINI_FALLBACK_MODEL'
+        }:
+            os.environ.setdefault(name, value.strip())
+
 if not os.getenv('TWIGGY_OWNER_KEY'):
     private=Path('.private')
     private.mkdir(mode=0o700,exist_ok=True)

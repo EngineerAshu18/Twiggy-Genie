@@ -1,5 +1,5 @@
-import {Genie} from './agent.mjs?v=20261228-chat'
-import {detectDish,language,choose,isApproval} from './conversation.mjs?v=20261228-chat'
+import {Genie} from './agent.mjs?v=20261228-context'
+import {detectDish,language,choose,isApproval,findCity} from './conversation.mjs?v=20261228-context'
 import {photos,baseName} from './search.mjs'
 const $=s=>document.querySelector(s)
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -44,11 +44,12 @@ function photo(x,inside=''){
   return '<div class="photo" style="background-image:url(/web/assets/'+Math.floor(index/16)+'.webp);background-size:400% 400%;background-position:'+(index%4)*100/3+'% '+(Math.floor(index/4)%4)*100/3+'%">'+inside+'</div>'
 
 }
-function cards(list){
+function cards(list,numbered=false){
   return list.map(x=>{
     seen[x.id]=x
+    const index=numbered?(agent.choices||[]).findIndex(d=>d.id===x.id):-1
     return '<article data-act="dish" data-v="'+x.id+'">'+photo(x,'<span class="star">★ '+x.rating+'</span>')+
-    '<div class="info"><div class="name">'+escape(x.name)+'</div><div class="meta">'+escape(x.restaurant)+'<br>'+x.eta_minutes+' min · '+x.veg_type+' · '+x.spice_level+'/5 heat</div><div class="row"><b>₹'+x.price+'</b><button class="add" title="Add '+escape(x.name)+'" data-act="add" data-v="'+x.id+'">+</button></div></div></article>'
+    '<div class="info"><div class="name">'+(index>=0?(index+1)+'. ':'')+escape(x.name)+'</div><div class="meta">'+escape(x.restaurant)+'<br>'+x.eta_minutes+' min · '+x.veg_type+' · '+x.spice_level+'/5 heat</div><div class="row"><b>₹'+x.price+'</b><button class="add" title="Add '+escape(x.name)+'" data-act="add" data-v="'+x.id+'">+</button></div></div></article>'
   }).join('')
 }
 const chip=(t,a='ask',v=t)=>'<button class="chip" data-act="'+a+'" data-v="'+escape(v)+'">'+escape(t)+'</button>'
@@ -73,13 +74,16 @@ const empty='<div class="empty"><svg viewBox="0 0 140 120"><circle cx="70" cy="6
 async function refresh(){
   const me=await api('me')
   ;({profile:p,orders,cart}=me)
-  $('#location').textContent=p.city
+  $('#location').textContent=agent?.discoveryCity?agent.discoveryCity+' · Explore only':p.city
+  $('#location').title=agent?.discoveryCity?'Discovery only. Saved delivery city: '+p.city:'Change delivery city and preferences'
   if(!history.length&&me.taste_id){try{history=JSON.parse(localStorage.getItem('twiggy.chat.'+me.taste_id)||'[]')}catch{};history=Array.isArray(history)?history:[]}
   window.chatScope=me.taste_id
   $('#identity').textContent=localStorage.member?'My account':'Guest · Sign in'
   $('#count').textContent=$('#qty').textContent=cart.items.reduce((n,x)=>n+x.quantity,0)
   $('#items').innerHTML=cart.total?'<b>'+escape(cart.items[0].restaurant)+'</b>'+cart.items.map(x=>'<div class="line">'+photo(x)+'<div class="space"><b>'+escape(x.name)+'</b><br>'+chip('−','set',x.id+':'+(x.quantity-1))+' '+x.quantity+' '+chip('+','set',x.id+':'+(x.quantity+1))+'</div>₹'+x.quantity*x.price+'</div>').join('')+'<div class="row"><h2>Total</h2><b>₹'+cart.total+'</b></div>'+cart.eta_minutes+' min · '+escape(p.address)+primary('Review order →','ask','Review'):empty
-  $('#safety').innerHTML='<div class="panel"><div class="row"><b>Order budget</b> ₹'+cart.total+' / ₹'+p.budget+'</div><progress value="'+cart.total+'" max="'+p.budget+'"></progress><div class="meta">₹'+(p.budget-cart.total)+' remaining</div></div><div class="panel"><div class="row"><b>✓  Food preferences</b><button data-act="profile">Edit</button></div>'+({veg:'Vegetarian',jain:'Jain',nonveg:'Non-vegetarian',eggetarian:'Eggetarian'}[p.diet])+'<div class="meta">'+(p.allergens.length?'Avoid '+escape(p.allergens.join(', ')):'No allergies set')+'</div></div>'
+  const context=agent?.constraints
+  const chatLimits=context?'<div class="panel"><b>Current chat limits</b><div class="meta">₹'+context.cap+(context.diet?' · '+escape(context.diet):'')+(context.noOnionGarlic?' · no onion/garlic preference':'')+(context.eta<999?' · '+context.eta+' min':'')+(context.allergy.length?' · avoid '+escape(context.allergy.join(', ')):'')+'</div><div class="meta">'+(agent.discoveryCity?'Exploring '+escape(agent.discoveryCity)+' · delivery remains '+escape(p.city):'Delivery: '+escape(p.city))+'</div></div>':''
+  $('#safety').innerHTML=chatLimits+'<div class="panel"><div class="row"><b>Order budget</b> ₹'+cart.total+' / ₹'+p.budget+'</div><progress value="'+cart.total+'" max="'+p.budget+'"></progress><div class="meta">₹'+(p.budget-cart.total)+' remaining</div></div><div class="panel"><div class="row"><b>✓  Food preferences</b><button data-act="profile">Edit</button></div>'+({veg:'Vegetarian',jain:'Jain',nonveg:'Non-vegetarian',eggetarian:'Eggetarian'}[p.diet])+'<div class="meta">'+(p.allergens.length?'Avoid '+escape(p.allergens.join(', ')):'No allergies set')+'</div></div>'
 }
 function bubble(type,text){
   const node=document.createElement('div')
@@ -111,20 +115,21 @@ async function watch(order){
 }
 async function ask(t){
   if(!t.trim()||busy||paymentBusy||!agent||!p) return
-  const cityNamesEscaped=cityNames.map(x=>x.replace(/[^\p{L}\p{N} ]/gu,'\\$&')).sort((a,b)=>b.length-a.length).join('|')
-  const cityMatch=t.match(new RegExp('(?:\\b(?:in|near|at|from|around|to)\\s+)('+cityNamesEscaped+')\\b','i'))||t.match(new RegExp('\\b('+cityNamesEscaped+')\\s+(?:mein|me|में)(?:\\s|$)','i'))
-  if(cityMatch){
-    const city=cityMatch[1].toLowerCase()==='bangalore'?'Bengaluru':cityMatch[1][0].toUpperCase()+cityMatch[1].slice(1).toLowerCase()
-    if(city!==p.city){
-      if(!['Bengaluru','Mumbai','Delhi','Pune','Hyderabad','Chennai'].includes(city)){
-        $('#message').value='';if($('.hero'))feed.innerHTML='';agent.pending=null;const lang=language(t);bubble('user',t);const n=bubble('reply',choose(lang,'Ordering is not available in '+city+' in this demo. Explore regional restaurants and dishes instead.','Abhi '+city+' mein demo ordering available nahi hai. Lekin regional dishes aur restaurants explore kar sakte ho.','अभी '+city+' में डेमो ऑर्डर उपलब्ध नहीं है। आप क्षेत्रीय व्यंजन और रेस्टोरेंट खोज सकते हैं।'))
-        const a=document.createElement('a');a.href='/web/india.html?v=20261228-beginner&city='+encodeURIComponent(city)+'&q='+encodeURIComponent(detectDish(t)||t.replace(cityMatch[0],'').trim());a.textContent='Explore '+city+' ↗';n.append(document.createElement('br'),a);return
-      }
-      pendingCity={city,text:t.replace(cityMatch[0],'').trim()||'Suggest a meal'}
-      modal('Switch to '+escape(city)+'?', '<p>Search in this city? Your current bag will be cleared if you switch.</p>'+primary('Switch city and search','city-confirm')+chip('Keep current city','close'))
+  const original=t
+  const match=findCity(t,cityNames)
+  if(match){
+    const {city,text}=match
+    if(!['Bengaluru','Mumbai','Delhi','Pune','Hyderabad','Chennai'].includes(city)){
+      if(agent.discoveryCity!==city)agent.setDiscoveryCity(city)
+      t=text
+    }else if(city!==p.city){
+      pendingCity={city,text}
+      modal('Switch to '+escape(city)+'?', '<p>Search in this city? Your current bag will be cleared if you switch. Your chat budget and restrictions stay active.</p>'+primary('Switch city and search','city-confirm')+chip('Keep current city','close'))
       return
+    }else{
+      if(agent.discoveryCity)agent.resetContext({keepLimits:true})
+      t=text
     }
-    t=t.replace(cityMatch[0],'').trim()||'Suggest a meal'
   }
   if(isApproval(t)&&agent.pending&&(!agent.pending.requires_second_confirmation||agent.second)){
     checkout();return
@@ -133,8 +138,8 @@ async function ask(t){
   close()
   $('#message').value=''
   if($('.hero')) feed.innerHTML=''
-  bubble('user',t)
-  history.unshift(t)
+  bubble('user',original)
+  history.unshift(original)
   history=history.slice(0,8)
   if(window.chatScope)try{localStorage.setItem('twiggy.chat.'+window.chatScope,JSON.stringify(history))}catch{}
   $('#recent').innerHTML=history.slice(0,8).map(x=>chip(x,'recall')).join('').replaceAll('class="chip"','')
@@ -146,11 +151,11 @@ async function ask(t){
     const r=await agent.turn(t,p,orders)
     node.textContent=r.text
     agent.lastReply=r.text
-    if(r.regional){const link=document.createElement('a');link.className='regional-link';link.href='/web/india.html?v=20261228-chat&q='+encodeURIComponent(r.regional.dish);link.textContent=choose(agent.language,'Explore '+r.regional.dish+' ↗',r.regional.dish+' explore karo ↗',r.regional.dish+' खोजें ↗');node.append(document.createElement('br'),link)
-      const maps=document.createElement('a');maps.className='regional-link';maps.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(r.regional.dish+' '+r.regional.city+' India');maps.target='_blank';maps.rel='noopener noreferrer';maps.textContent=choose(agent.language,'Search Maps near '+r.regional.city+' ↗',r.regional.city+' ke paas Maps par khojo ↗',r.regional.city+' के पास मैप पर खोजें ↗');node.append(document.createElement('br'),maps)}
+    if(r.regional){const link=document.createElement('a');link.className='regional-link';link.href='/web/india.html?v=20261228-context'+(agent.discoveryCity?'&city='+encodeURIComponent(r.regional.city):'')+(r.regional.dish?'&q='+encodeURIComponent(r.regional.dish):'');link.textContent=choose(agent.language,'Explore '+(r.regional.dish||r.regional.city)+' ↗',(r.regional.dish||r.regional.city)+' explore karo ↗',(r.regional.dish||r.regional.city)+' खोजें ↗');node.append(document.createElement('br'),link)
+      const maps=document.createElement('a');maps.className='regional-link';maps.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((r.regional.dish||(agent.constraints?.diet==='jain'?'Jain food restaurants':agent.constraints?.diet==='veg'?'vegetarian restaurants':'restaurants'))+' '+r.regional.city+' India');maps.target='_blank';maps.rel='noopener noreferrer';maps.textContent=choose(agent.language,'Search Maps near '+r.regional.city+' ↗',r.regional.city+' ke paas Maps par khojo ↗',r.regional.city+' के पास मैप पर खोजें ↗');node.append(document.createElement('br'),maps)}
     const source=document.createElement('p');source.className='engine-note';source.textContent=agent.mode==='llm'?(r.kind==='chat'?'Conversation by '+agent.provider:'Interpreted by '+agent.provider+' · commerce checks'):r.kind==='chat'?'Local conversation':'Local assistant · commerce checks';node.append(source)
     if(voice&&window.speechSynthesis){const utterance=new SpeechSynthesisUtterance(r.text);utterance.lang=agent.language==='hi'?'hi-IN':'en-IN';speechSynthesis.speak(utterance)}
-    if(r.dishes) feed.insertAdjacentHTML('beforeend','<div class="grid">'+cards(r.dishes)+'</div>')
+    if(r.dishes) feed.insertAdjacentHTML('beforeend','<div class="grid">'+cards(r.dishes,true)+'</div>')
     if(r.preview) node.insertAdjacentHTML('beforeend',primary('Continue to payment · ₹'+r.preview.total,'approve',r.preview.confirmation_id)+chip('Not now','ask','No'))
     if(r.order) watch(r.order).catch(e=>toast(e.message))
   }catch(e){node.textContent=e.message}
@@ -191,10 +196,7 @@ function preferences(){
     try{
       await api('profile',body,'PUT')
       close()
-      agent.pending=null
-      agent.choices=[]
-      agent.constraints=null
-      agent.awaitingSearch=null
+      agent.resetContext()
       await refresh()
       await welcome()
     }catch(e){toast(e.message)}
@@ -203,6 +205,7 @@ function preferences(){
 function checkout(){
   if(!agent.pending)return toast('Review your bag first')
   const preview=agent.pending
+  if(agent.discoveryCity||!agent.permitsCart(cart))return toast('Review your current city and food preferences first.')
   modal('Payment & confirmation','<p>₹'+preview.total+' · '+preview.eta_minutes+' min estimate · '+escape(p.address)+'</p><p>Simulation only. Do not enter card or UPI credentials.</p><form id="pay"><label>Payment method<select name="method"><option value="demo_upi">UPI (demo)</option><option value="demo_card">Card (demo)</option><option value="demo_cod">Cash on delivery (demo)</option></select></label><button class="primary">Confirm demo order · ₹'+preview.total+'</button></form>')
   $('#pay').onsubmit=async e=>{
     e.preventDefault();if(paymentBusy)return
@@ -224,9 +227,10 @@ function account(){
   }
 }
 async function browse(){
+  if(agent.discoveryCity){location.href='/web/india.html?v=20261228-context&city='+encodeURIComponent(agent.discoveryCity);return}
   modal('Explore '+p.city,'<input id="query" placeholder="Search dishes, cuisines or restaurants"><p>Within your preferences · Photos are illustrative</p><div id="menu" class="grid"></div>')
   const {dishes}=await agent.call('search_restaurants',{limit:500})
-  const render=()=>$('#menu').innerHTML=cards(dishes.filter(x=>(x.name+' '+x.cuisine+' '+x.restaurant).toLowerCase().includes($('#query').value.toLowerCase())))||'No matches'
+  const render=()=>$('#menu').innerHTML=cards(dishes.filter(x=>agent.permits(x)&&(!agent.constraints||cart.total+x.price<=agent.constraints.cap)&&(x.name+' '+x.cuisine+' '+x.restaurant).toLowerCase().includes($('#query').value.toLowerCase())))||'No matches within your current limits'
   if($('#query')){ $('#query').oninput=render;render() }
 }
 document.onclick=async e=>{
@@ -242,12 +246,12 @@ document.onclick=async e=>{
     if(a==='developer'){const on=localStorage.getItem('genie.dev')==='on';localStorage.setItem('genie.dev',on?'off':'on');devMode()}
     if(a==='clearhistory'){history=[];if(window.chatScope)localStorage.removeItem('twiggy.chat.'+window.chatScope);$('#recent').textContent='No recent searches';toast('Recent searches cleared')}
     if(a==='profile') preferences()
-    if(a==='city-confirm'&&pendingCity){const {city,text}=pendingCity;pendingCity=null;await api('profile',{...p,city,address:p.addresses?.[city]||'City centre',lat:null,lng:null},'PUT');agent.pending=null;agent.choices=[];agent.constraints=null;agent.awaitingSearch=null;close();await refresh();await ask(text)}
+    if(a==='city-confirm'&&pendingCity){const {city,text}=pendingCity;pendingCity=null;await api('profile',{...p,city,address:p.addresses?.[city]||'City centre',lat:null,lng:null},'PUT');agent.resetContext({keepLimits:true});close();await refresh();await ask(text)}
     if(a==='account') account()
     if(a==='out'){await api('logout',{});delete localStorage.token;delete localStorage.member;location.reload()}
     if(a==='trace') modal('MCP activity','<pre>'+escape(trace.slice().reverse().join('\n\n'))+'</pre>')
     if(a==='chat'||a==='recall'){close();$('#message').focus();if(v) $('#message').value=v}
-    if(a==='new'){close();agent.pending=null;agent.choices=[];agent.constraints=null;agent.lastUser='';agent.lastReply='';agent.previous='';agent.awaitingSearch=null;await welcome()}
+    if(a==='new'){close();agent.resetContext();await refresh();await welcome()}
     if(a==='browse') await browse()
     if(a==='dish'){
       const x=seen[v]
@@ -256,9 +260,12 @@ document.onclick=async e=>{
     if(a==='add'||a==='set'){
       const [dish_id,q]=v.split(':')
       close()
-      const selected=seen[dish_id]
-      if(selected&&agent.constraints){
-        if((agent.constraints.diet==='jain'&&!selected.jain_friendly)||(agent.constraints.diet==='veg'&&selected.veg_type!=='veg')||selected.eta_minutes>agent.constraints.eta||selected.allergens.some(x=>agent.constraints.allergy?.includes(x))||cart.total+selected.price*(a==='set'?Number(q)-(cart.items.find(x=>x.id===dish_id)?.quantity||0):1)>agent.constraints.cap)return toast('This conflicts with your last request. Start a new chat to change it.')
+      const current=cart.items.find(x=>x.id===dish_id)
+      const selected=current||seen[dish_id]
+      const reducing=a==='set'&&current&&Number(q)<=current.quantity
+      if(!reducing&&agent.discoveryCity)return toast('This city is discovery-only. Switch to an ordering city first.')
+      if(!reducing&&agent.constraints){
+        if(!selected||!agent.permits(selected)||!agent.permitsCart(cart)||cart.total+selected.price*(a==='set'?Number(q)-(current?.quantity||0):1)>agent.constraints.cap)return toast('This conflicts with your last request. Remove conflicting items or start a new chat.')
       }
       agent.pending=null
       await agent.call('add_to_cart',{dish_id,...(a==='set'?{mode:'set',quantity:Number(q)}:{})})
@@ -302,7 +309,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme)
 async function init(){
   if(!token) token=localStorage.token=(await api('eval/token',{})).token
   agent=new Genie(token,'',(n,args,ms,err)=>{if($('#live')) $('#live').textContent='✦ '+n.replaceAll('_',' ')+' · '+ms+' ms';trace.push(n+' · '+ms+' ms '+(err?'blocked':'ok')+'\n'+JSON.stringify(args))})
-  try{const health=await (await fetch('/system/status',{cache:'no-store'})).json();$('#engine').textContent=health.planner.configured?'LLM configured · '+health.planner.provider:'Local assistant · AI not configured';if(health.planner.configured)agent.interpret=text=>api('genie/interpret',{text,previous:(agent.previous||'').slice(0,400),previous_reply:(agent.lastReply||'').slice(0,700)})}catch{$('#engine').textContent='Planner status unavailable'}
+  try{const health=await (await fetch('/system/status',{cache:'no-store'})).json();$('#engine').textContent=health.planner.configured?'LLM configured · '+health.planner.provider:'Local assistant · AI not configured';if(health.planner.configured)agent.interpret=text=>api('genie/interpret',{text,previous:(agent.previous||'').slice(0,400),previous_reply:(agent.lastReply||'').slice(0,700),context:JSON.stringify({city:agent.discoveryCity||p?.city,limits:agent.constraints}).slice(0,1000)})}catch{$('#engine').textContent='Planner status unavailable'}
   try{await refresh()}catch(e){
     if(e.message==='Sign in required'){delete localStorage.token;delete localStorage.member;return location.reload()}
     throw e

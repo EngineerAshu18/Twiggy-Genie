@@ -57,3 +57,29 @@ export function foodQuestion(input,dish,lang){
  if(dish==='masala dosa'||dish==='dosa')return l('Dosa is a thin South Indian crepe, usually made from fermented rice and lentil batter. Masala dosa commonly has a spiced potato filling. Want to see menu options?','Dosa rice aur dal ke batter se bana South Indian crepe hota hai. Masala dosa mein aam taur par aloo ki filling hoti hai. Menu options dekhein?','डोसा चावल और दाल के घोल से बना दक्षिण भारतीय व्यंजन है। मसाला डोसा में आमतौर पर आलू की भराई होती है। मेनू विकल्प देखें?')
  return l('I can help you find '+dish+' and see the details listed on the menu. Would you like me to search for it in your city?',dish+' ke menu options aur details dhoondh sakta hoon. Tumhare city mein search karun?','मैं '+dish+' के मेनू विकल्प और विवरण खोज सकता हूँ। आपके शहर में खोजूँ?')
 }
+
+// Explicit constraints are interpreted locally even if the model is unavailable.
+export function requestFilters(input){
+ const t=normalize(input)
+ const cap=t.match(/(\d+)\s*(?:rupaye|rupay|rupee(?:s)?|rs|रुपये|रुपए|रुपया|₹|ke andar|se kam|के अंदर|से कम)/i)
+ const noOnionGarlic=/(?:\b(?:no|without|avoid|bina)\s+(?:onions?|garlic|pyaz|pyaaz|pyaj|pyaaj|piyaz|lahsun|lehsun|lasun)\b|बिना\s*(?:प्याज|प्याज़|लहसुन)|(?:onions?|garlic|pyaz|pyaaz|pyaj|pyaaj|lahsun|lehsun)\s+(?:nahi|nahin)|(?:प्याज|प्याज़|लहसुन)\s*नहीं)/i.test(t)
+ const budget=cap?Number(cap[1]):Infinity
+ return {budget,noOnionGarlic}
+}
+export const moreOptions=t=>/^(?:kuch aur(?: suggest karo| batao| dikhao)?|aur(?: options| suggest karo| dikhao| batao)|show more|anything else|something else|more options|another option|कुछ और(?: बताओ| दिखाओ| सुझाओ)?|और दिखाओ)(?:\s+.*)?$/.test(t)
+export const orderReference=t=>/^(?:(?:please )?(?:order|add|take|get) (?:this|that|it)(?: one)?(?: please)?|(?:i want to order|i'll take) (?:this|that|it)(?: one)?|(?:isko|isey|ise|ye|yeh|usko|use|ye wala|woh wala) (?:order|add|cart mein add|mangwa|le lo|khana hai)(?: karna hai| kar do| karo| kardo| do)?|(?:इसे|इसको|यह|ये|वही)\s*(?:ऑर्डर|कार्ट में डाल|मंगा)(?:\s*(?:करना है|कर दो|करो|दो))?)$/.test(t)
+export function findCity(input,names){
+ const hindi={'लखनऊ':'Lucknow','बेंगलुरु':'Bengaluru','बैंगलोर':'Bengaluru','बंगलौर':'Bengaluru','दिल्ली':'Delhi','नई दिल्ली':'Delhi','मुंबई':'Mumbai','मुम्बई':'Mumbai','पुणे':'Pune','हैदराबाद':'Hyderabad','चेन्नई':'Chennai','पटना':'Patna','कोलकाता':'Kolkata','जयपुर':'Jaipur','अहमदाबाद':'Ahmedabad','वाराणसी':'Varanasi','कानपुर':'Kanpur','गया':'Gaya','नोएडा':'Noida','गुरुग्राम':'Gurugram','कोच्चि':'Kochi'}
+ const raw=String(input)
+ for(const [alias,name] of Object.entries(hindi).sort((a,b)=>b[0].length-a[0].length)){
+  if(!names.includes(name))continue
+  const m=raw.match(new RegExp('(?:^|\\s)'+alias+'\\s+में(?:\\s|$|[,.!?।])'))||raw.match(new RegExp('^'+alias+'[.!?। ]*$'))
+  if(m)return {city:name,text:(raw.slice(0,m.index)+' '+raw.slice(m.index+m[0].length)).trim()||'कुछ बताओ'}
+ }
+ const escaped=[...names].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')
+ if(!escaped)return null
+ const m=raw.match(new RegExp('(?:\\b(?:in|near|at|from|around|to)\\s+)('+escaped+')\\b','i'))||raw.match(new RegExp('\\b('+escaped+')\\s+(?:mein|me|में)(?:\\s|$|[,.!?])','i'))||raw.match(new RegExp('^('+escaped+')[.!? ]*$','i'))
+ if(!m)return null
+ const city=m[1].toLowerCase()==='bangalore'?'Bengaluru':names.find(x=>x.toLowerCase()===m[1].toLowerCase())||m[1]
+ return {city,text:(raw.slice(0,m.index)+raw.slice(m.index+m[0].length)).trim()||'Suggest a meal'}
+}
