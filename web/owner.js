@@ -16,7 +16,7 @@ async function load(page){
   el('message').textContent=''
   try{
     const r=await fetch('/owner/report?offset='+page,{cache:'no-store',redirect:'error',headers:{Authorization:'Bearer '+secret}})
-    if(!r.ok)throw new Error(r.status===429?'कुछ देर बाद कोशिश करें।':'Owner key या सर्वर सेटिंग जाँचें।')
+    if(!r.ok)throw new Error(r.status===429?'Please try again later.':'Check the owner key or server configuration.')
     const data=await r.json()
     if(current!==version)return
     offset=page
@@ -38,7 +38,7 @@ async function load(page){
 }
 el('access').onsubmit=e=>{
   e.preventDefault()
-  if(!window.isSecureContext){el('message').textContent='HTTPS या localhost का उपयोग करें।';return}
+  if(!window.isSecureContext){el('message').textContent='Use HTTPS or localhost.';return}
   secret=el('key').value.trim()
   el('key').value=''
   clearTimeout(timer)

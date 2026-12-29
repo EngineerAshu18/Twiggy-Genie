@@ -1,5 +1,5 @@
-<!doctype html><html lang="hi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Twiggy · निजी डैशबोर्ड</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twiggy · Private Dashboard</title>
 <style>
 @font-face{font-family:DM;src:url(/web/assets/DMSans_700Bold.woff);font-weight:bold}
 *{box-sizing:border-box}body{background:#f4f7ef;color:#14382b;font:16px/1.55 system-ui;margin:0}main{max-width:1000px;margin:auto;padding:5vw 4%}
@@ -11,12 +11,12 @@ strong{display:block;font:bold 38px DM}article:first-child{color:white;backgroun
 table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}td,th{border-bottom:1px solid #dfebe2;padding:14px 10px}th{color:#416351}nav{margin-top:16px}#message{color:#a32919}
 @media(max-width:600px){aside{grid-template-columns:1fr}article{padding:14px}strong{font-size:28px}}
 </style>
-<main><header><b>twiggy.</b><small>निजी डैशबोर्ड</small><button id="lock" hidden>लॉक करें</button></header>
-<section id="gate"><h2>सिर्फ़ वेबसाइट मालिक के लिए</h2><form id="access"><input type="password" id="key" placeholder="Owner key" aria-label="Owner key" required autocomplete="off"><button>खोलें</button></form><p>यहाँ ग्राहक का पासवर्ड न डालें। पाँच मिनट बाद डैशबोर्ड लॉक हो जाएगा।</p></section>
+<main><header><b>twiggy.</b><small>Private Dashboard</small><button id="lock" hidden>Lock Dashboard</button></header>
+<section id="gate"><h2>Owner Access Only</h2><form id="access"><input type="password" id="key" placeholder="Enter Owner Key" aria-label="Owner key" required autocomplete="off"><button>Unlock Dashboard</button></form><p>Do not enter your customer password here. The dashboard automatically locks after 5 minutes.</p></section>
 <p role="status" id="message"></p>
-<div id="report" hidden><h1>अकाउंट गतिविधि</h1><aside>
-<article>रजिस्टर्ड अकाउंट<strong id="registered"></strong></article><article>लॉगिन करने वाले अकाउंट<strong id="unique"></strong></article><article>कुल सफल लॉगिन<strong id="total"></strong></article></aside>
-<article><div style="overflow:auto"><table><thead><tr><th>ईमेल</th><th>साइनअप · IST</th><th>लॉगिन</th><th>अंतिम लॉगिन · IST</th></tr></thead><tbody id="rows"></tbody></table></div>
-<nav><button id="prev">पिछला</button><button id="reload">रिफ्रेश</button><button id="next">अगला</button><button id="csv">Download activity CSV</button></nav></article>
-<p>ईमेल यूज़र ने दर्ज किए हैं। उनका सत्यापन नहीं हुआ है। साइनअप, गेस्ट और डेमो को लॉगिन में नहीं गिना जाता। पुरानी गतिविधि उपलब्ध न होने पर — दिखता है।</p></div></main>
+<div id="report" hidden><h1>Account Activity</h1><aside>
+<article>Registered Accounts<strong id="registered"></strong></article><article>Accounts Signed In<strong id="unique"></strong></article><article>Total Successful Logins<strong id="total"></strong></article></aside>
+<article><div style="overflow:auto"><table><thead><tr><th>Email</th><th>Signup · IST</th><th>Logins</th><th>Last Login · IST</th></tr></thead><tbody id="rows"></tbody></table></div>
+<nav><button id="prev">Previous</button><button id="reload">Refresh</button><button id="next">Next</button><button id="csv">Download activity CSV</button></nav></article>
+<p>Email addresses are supplied by users and have not been verified. Signups, guests and demos are excluded from login counts. A dash indicates unavailable historical activity.</p></div></main>
 <script src="/web/owner.js"></script></html>

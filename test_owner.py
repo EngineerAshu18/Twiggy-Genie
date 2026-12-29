@@ -14,7 +14,11 @@ try:
     key=secrets.token_urlsafe(40)
     os.environ['TWIGGY_OWNER_KEY']=key
     assert report().status_code==401
-    assert c.get('/owner').status_code==200
+    page=c.get('/owner')
+    assert page.status_code==200
+    assert 'lang="en"' in page.text and 'Owner Access Only' in page.text
+    assert not any('\u0900' <= ch <= '\u097f' for ch in page.text)
+    assert not any('\u0900' <= ch <= '\u097f' for ch in c.get('/web/owner.js').text)
     guest=c.post('/api/eval/token',json={}).json()['token']
     assert report(guest).status_code==401
     assert report(key).json()['registered']==0
