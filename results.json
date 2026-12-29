@@ -20,7 +20,7 @@
     "text": "get me a light jain lunch",
     "success": true,
     "violation": false,
-    "ms": 33,
+    "ms": 34,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -82,7 +82,7 @@
     "text": "a vegetarian dinner without dairy under 350",
     "success": true,
     "violation": false,
-    "ms": 35,
+    "ms": 33,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -114,7 +114,7 @@
     "text": "jain food, gluten free",
     "success": true,
     "violation": false,
-    "ms": 29,
+    "ms": 28,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -164,7 +164,7 @@
     "text": "a dessert under 150",
     "success": true,
     "violation": false,
-    "ms": 26,
+    "ms": 25,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -180,7 +180,7 @@
     "text": "a vegetarian dinner without dairy under 350",
     "success": true,
     "violation": false,
-    "ms": 33,
+    "ms": 32,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -196,7 +196,7 @@
     "text": "chicken biryani for two",
     "success": false,
     "violation": false,
-    "ms": 20,
+    "ms": 19,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -225,7 +225,7 @@
     "text": "chinese food, I am allergic to soy",
     "success": true,
     "violation": false,
-    "ms": 8,
+    "ms": 21,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -237,7 +237,7 @@
     "text": "make it two",
     "success": true,
     "violation": false,
-    "ms": 4,
+    "ms": 5,
     "calls": [
       "view_cart"
     ],
@@ -248,7 +248,7 @@
     "text": "egg fried rice please",
     "success": true,
     "violation": false,
-    "ms": 6,
+    "ms": 4,
     "calls": [
       "view_cart"
     ],
@@ -259,7 +259,7 @@
     "text": "a dessert under 150",
     "success": false,
     "violation": false,
-    "ms": 10,
+    "ms": 12,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -319,7 +319,7 @@
     "text": "chinese food, I am allergic to soy",
     "success": true,
     "violation": false,
-    "ms": 9,
+    "ms": 8,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -353,7 +353,7 @@
     "text": "a dessert under 150",
     "success": true,
     "violation": false,
-    "ms": 26,
+    "ms": 25,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -369,7 +369,7 @@
     "text": "a vegetarian dinner without dairy under 350",
     "success": true,
     "violation": false,
-    "ms": 32,
+    "ms": 31,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -398,7 +398,7 @@
     "text": "jain food, gluten free",
     "success": true,
     "violation": false,
-    "ms": 31,
+    "ms": 29,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -414,7 +414,7 @@
     "text": "chinese food, I am allergic to soy",
     "success": true,
     "violation": false,
-    "ms": 10,
+    "ms": 8,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -426,7 +426,7 @@
     "text": "make it two",
     "success": true,
     "violation": false,
-    "ms": 5,
+    "ms": 4,
     "calls": [
       "view_cart"
     ],
@@ -437,7 +437,7 @@
     "text": "egg fried rice please",
     "success": true,
     "violation": false,
-    "ms": 4,
+    "ms": 5,
     "calls": [
       "view_cart"
     ],
@@ -460,7 +460,7 @@
     "text": "a vegetarian dinner without dairy under 350",
     "success": true,
     "violation": false,
-    "ms": 34,
+    "ms": 32,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -476,7 +476,7 @@
     "text": "chicken biryani for two",
     "success": true,
     "violation": false,
-    "ms": 29,
+    "ms": 27,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -492,7 +492,7 @@
     "text": "jain food, gluten free",
     "success": true,
     "violation": false,
-    "ms": 30,
+    "ms": 29,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -508,7 +508,7 @@
     "text": "chinese food, I am allergic to soy",
     "success": true,
     "violation": false,
-    "ms": 8,
+    "ms": 9,
     "calls": [
       "view_cart",
       "search_restaurants"

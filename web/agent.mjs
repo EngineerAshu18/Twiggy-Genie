@@ -297,9 +297,6 @@ export class Genie {
       this.choices=dishes.slice(0,6).map(x=>({...x,suggestedQty:qty}))
       return {text:say('I found '+(query?'some '+query+' options':'some meals')+' in '+profile.city+' within your limits. Pick a card, or tell me “first one”, “cheaper” or “show more”.','Maine '+profile.city+' mein '+(query?query+' ke':'khane ke')+' options tumhare budget aur preferences ke andar dhoondhe hain. Koi card choose karo, ya bolo “pehla wala”, “aur sasta” ya “aur dikhao”.',profile.city+' में आपके बजट और प्राथमिकताओं के अनुसार विकल्प मिले हैं। कार्ड चुनें या कहें “पहला”, “और सस्ता” या “और दिखाओ”।')+(this.constraints.noOnionGarlic?say(' These dishes are Jain-labelled in the demo catalogue; confirm actual ingredients with the kitchen.',' Ye demo catalogue mein Jain-labelled hain; asli ingredients kitchen se confirm karna.',' ये डेमो कैटलॉग में जैन-लेबल वाले हैं; असली सामग्री रसोई से जाँचें।'):''),dishes:this.choices}
     }
-    if(!query&&!from&&!swap){
-      return ask('Which dish would you like to add? Please choose a specific dish or recommendation.')
-    }
     const pick=dishes[0]
     const menu=await this.call('get_menu',{restaurant_id:pick.restaurant_id})
     if(!menu.dishes.some(x=>x.id===pick.id)) return refuse('Menu changed. Try again.')
