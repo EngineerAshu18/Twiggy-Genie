@@ -95,3 +95,53 @@ assert.equal(findCity('I want Mumbai-style pav bhaji',['Mumbai']),null)
  assert.equal(g.constraints,null)
 }
 console.log('PASS: city memory, ₹200 budget, Jain-labelled preference, empty results, model narrowing, ambiguous selection, preview and explicit confirmation, new chat reset')
+
+{
+ const {g,me}=await session()
+ g.interpret=async()=>mock({query:'spicy',min_spice:4})
+ const r=await g.turn(
+   'Suggest spicy vegetarian food under ₹250. No peanuts.',
+   profile
+ )
+ assert.equal(g.lastOptions.query,'')
+ assert(g.lastOptions.min_spice>=4)
+ assert.equal((await me()).cart.total,0)
+ console.log('PASS: spicy preference is not a dish keyword')
+}
+
+{
+ const {g,me}=await session()
+ let r=await g.turn('Suggest paneer dishes under ₹250',profile)
+ assert(r.dishes?.length,r.text)
+ const id=r.dishes[0].id
+ r=await g.turn('Add the first one to my bag',profile)
+ assert(r.preview,r.text)
+ assert.equal(r.preview.items[0].id,id)
+ assert.equal((await me()).orders.length,0)
+ console.log('PASS: exact recommendation added to bag')
+}
+
+{
+ const {g,me}=await session()
+ let r=await g.turn('Suggest paneer dishes under ₹250',profile)
+ assert(r.dishes?.length,r.text)
+ const cheapest=Math.min(...r.dishes.map(d=>d.price))
+ r=await g.turn('Show me cheaper options',profile)
+ assert.equal(g.lastOptions.query,'paneer')
+ if(r.dishes?.length){
+   assert(r.dishes.every(d=>
+     d.name.toLowerCase().includes('paneer') &&
+     d.price<cheapest
+   ))
+ }
+ assert.equal((await me()).cart.total,0)
+ console.log('PASS: cheaper options preserve dish context')
+}
+
+{
+ const {g,me}=await session()
+ const r=await g.turn('Add the first one to my bag',profile)
+ assert.equal(r.kind,'clarify')
+ assert.equal((await me()).cart.total,0)
+ console.log('PASS: missing recommendation cannot add random item')
+}

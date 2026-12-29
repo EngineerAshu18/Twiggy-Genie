@@ -113,8 +113,9 @@ export class Genie {
     }
     const cart=await this.call('view_cart')
     const reference=orderReference(t)
-    const choice=t.match(/^(?:add |order |take )?(?:the )?(first|second|third|fourth|fifth|sixth|[1-6]|pehla|dusra|doosra|teesra|पहला|दूसरा|तीसरा)(?: one| wala| wali)?(?: add kar do| le lo| kar do| वाला)?$/)
-    if(reference&&!this.choices?.length){
+    const selectionText=t.replace(/^please /,'').replace(/ (?:to|into|in) (?:my |the )?(?:bag|cart)(?: please)?$/,'').replace(/ please$/,'')
+    const choice=selectionText.match(/^(?:add |order |take )?(?:the )?(first|second|third|fourth|fifth|sixth|[1-6]|pehla|dusra|doosra|teesra|पहला|दूसरा|तीसरा)(?: one| wala| wali)?(?: add kar do| le lo| kar do| वाला)?$/)
+    if((choice||reference)&&!this.choices?.length){
       return ask(say('Which dish should I add? Search for a dish first.','Kaunsi dish add karun? Pehle dish batao.','कौन-सा व्यंजन जोड़ूँ? पहले उसका नाम बताइए।'))
     }
     if(reference&&this.choices?.length>1)return {kind:'clarify',text:say('Which one should I add? Choose a number or tap a card.','Kaunsa wala add karun? Number bolo ya card choose karo.','कौन-सा जोड़ूँ? नंबर बताइए या कार्ड चुनें।'),dishes:this.choices}
@@ -136,7 +137,7 @@ export class Genie {
       const selected=list.slice(0,/fastest|jaldi|जल्दी|best|अच्छा/.test(t)?1:3)
       return {text:selected.map(x=>x.name+' · ₹'+x.price+' · '+x.eta_minutes+' min · ★ '+x.rating).join(' / '),dishes:selected}
     }
-    const refine=moreOptions(t)?'show more':({'aur sasta':'cheaper','kuch sasta dikhao':'cheaper','sasta wala':'cheaper','aur dikhao':'show more','kuch aur dikhao':'show more','और दिखाओ':'show more','और सस्ता':'cheaper','aur teekha':'spicier','sabse sasta':'which is cheapest','सबसे सस्ता':'which is cheapest'})[t]||t
+    const refine=/^(?:show me |show |give me |find me )?(?:some )?cheaper(?: options| dishes| meals)?$/.test(t)?'cheaper':moreOptions(t)?'show more':({'aur sasta':'cheaper','kuch sasta dikhao':'cheaper','sasta wala':'cheaper','aur dikhao':'show more','kuch aur dikhao':'show more','और दिखाओ':'show more','और सस्ता':'cheaper','aur teekha':'spicier','sabse sasta':'which is cheapest','सबसे सस्ता':'which is cheapest'})[t]||t
     if(prior.length&&(!moreOptions(t)||/^(?:kuch aur(?: suggest karo| batao| dikhao)?|aur(?: options| suggest karo| dikhao| batao)|show more|anything else|something else|more options|another option|कुछ और(?: बताओ| दिखाओ| सुझाओ)?|और दिखाओ)(?: (?:budget wahi rahega|same budget|same limits|wahi budget|वही बजट))?$/.test(t))&&/^(which is (cheapest|spiciest)|cheaper|spicier|show more|kuch aur dikhao)[?.!]*$/.test(refine)){
       const old=this.lastOptions
       if(refine.includes('cheapest')||refine.includes('spiciest')){
@@ -221,14 +222,14 @@ export class Genie {
           proposal=result.proposal
           this.mode='llm'
           this.provider=result.provider
-          if(!query&&!from&&!continuing&&!explicit.noOnionGarlic&&!/^(jain|veg|vegetarian|eggetarian|no onion|no garlic|no onion garlic)$/i.test(proposal.query||''))query=proposal.query||''
+          if(!query&&!from&&!continuing&&!explicit.noOnionGarlic&&!(spicy||mild)&&!/^(jain|veg|vegetarian|eggetarian|no onion|no garlic|no onion garlic)$/i.test(proposal.query||''))query=proposal.query||''
           if(!cuisine)cuisine=proposal.cuisine||''
           if(proposal.diet==='jain'||(!diet&&['veg','eggetarian'].includes(proposal.diet)))diet=proposal.diet
           for(const a of proposal.exclude_allergens||[])if(!allergy.includes(a))allergy.push(a)
         }
       }catch{}
     }
-    if(!query&&!from&&!cuisine&&!proposal&&!swap&&!continuing&&!diet&&wantsOptions(t)){
+    if(!query&&!from&&!cuisine&&!proposal&&!swap&&!continuing&&!diet&&!spicy&&!mild&&wantsOptions(t)){
       const candidate=parsed.words.filter(w=>!['haiu','want','eat','feel','like','craving','looking','try','get','would','can','milega','mil','sakta','recommend','options','want','today','aaj','kya','mann','man','need','hungry','hai','hun','hoon','ho'].includes(w)).join(' ').trim()
       if(candidate&&candidate.length<=60)query=candidate
     }
@@ -295,6 +296,9 @@ export class Genie {
       if(/surprise/.test(t))dishes=dishes.slice(0,12).sort(()=>Math.random()-.5)
       this.choices=dishes.slice(0,6).map(x=>({...x,suggestedQty:qty}))
       return {text:say('I found '+(query?'some '+query+' options':'some meals')+' in '+profile.city+' within your limits. Pick a card, or tell me “first one”, “cheaper” or “show more”.','Maine '+profile.city+' mein '+(query?query+' ke':'khane ke')+' options tumhare budget aur preferences ke andar dhoondhe hain. Koi card choose karo, ya bolo “pehla wala”, “aur sasta” ya “aur dikhao”.',profile.city+' में आपके बजट और प्राथमिकताओं के अनुसार विकल्प मिले हैं। कार्ड चुनें या कहें “पहला”, “और सस्ता” या “और दिखाओ”।')+(this.constraints.noOnionGarlic?say(' These dishes are Jain-labelled in the demo catalogue; confirm actual ingredients with the kitchen.',' Ye demo catalogue mein Jain-labelled hain; asli ingredients kitchen se confirm karna.',' ये डेमो कैटलॉग में जैन-लेबल वाले हैं; असली सामग्री रसोई से जाँचें।'):''),dishes:this.choices}
+    }
+    if(!query&&!from&&!swap){
+      return ask('Which dish would you like to add? Please choose a specific dish or recommendation.')
     }
     const pick=dishes[0]
     const menu=await this.call('get_menu',{restaurant_id:pick.restaurant_id})
