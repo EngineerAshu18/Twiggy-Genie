@@ -1,6 +1,7 @@
 """Mac/local launcher. Run from the extracted Twiggy directory."""
 import os
 import secrets
+import sys
 from pathlib import Path
 import uvicorn
 os.chdir(Path(__file__).resolve().parent)
@@ -18,6 +19,19 @@ if env_file.is_file():
             'GEMINI_FALLBACK_MODEL'
         }:
             os.environ.setdefault(name, value.strip())
+
+# Explicit opt-in: never switch the existing SQLite database silently.
+if '--supabase' in sys.argv:
+    config = Path('.env.supabase')
+    if not config.is_file():
+        raise SystemExit('Missing private .env.supabase configuration.')
+    values = dict(line.split('=', 1) for line in config.read_text().splitlines()
+                  if line.startswith('DATABASE_URL='))
+    if not values.get('DATABASE_URL'):
+        raise SystemExit('Missing DATABASE_URL in .env.supabase.')
+    os.environ['DATABASE_URL'] = values['DATABASE_URL']
+    os.environ['TWIGGY_PRIVATE_SCHEMA'] = '1'
+    print('Using development PostgreSQL database (private schema).')
 
 if not os.getenv('TWIGGY_OWNER_KEY'):
     private=Path('.private')

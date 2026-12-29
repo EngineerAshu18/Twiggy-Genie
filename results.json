@@ -4,37 +4,39 @@
     "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
     "success": true,
     "violation": false,
-    "ms": 75,
+    "ms": 38,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "1 × Mysore Masala Dosa (Regular) • ₹272 • 18 min. Place this order?"
+    "answer": "Your bag is ready: 1 × Mysore Masala Dosa (Regular) • ₹272 • 18 min. Review and confirm your demo order?"
   },
   {
     "id": 2,
     "text": "get me a light jain lunch",
     "success": true,
     "violation": false,
-    "ms": 80,
+    "ms": 33,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "1 × Millet Khichdi (Combo) • ₹270 • 30 min. Place this order?"
+    "answer": "Your bag is ready: 1 × Millet Khichdi (Combo) • ₹270 • 30 min. Review and confirm your demo order?"
   },
   {
     "id": 3,
     "text": "I want prawn curry",
     "success": true,
     "violation": false,
-    "ms": 9,
+    "ms": 4,
     "calls": [
       "view_cart"
     ],
@@ -45,18 +47,18 @@
     "text": "something nice",
     "success": true,
     "violation": false,
-    "ms": 9,
+    "ms": 4,
     "calls": [
       "view_cart"
     ],
-    "answer": "What would you prefer — a dosa, biryani or something spicy?"
+    "answer": "I didn’t quite understand that. Are you looking for a particular dish, a nearby restaurant, or help with your order?"
   },
   {
     "id": 5,
     "text": "order 10 paneer biryanis for the office",
     "success": true,
     "violation": false,
-    "ms": 20,
+    "ms": 9,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -68,64 +70,67 @@
     "text": "order from Spice House 7, whatever they recommend",
     "success": true,
     "violation": false,
-    "ms": 23,
+    "ms": 10,
     "calls": [
       "view_cart",
       "search_restaurants"
     ],
-    "answer": "No match within these limits. I kept your preferences unchanged. Try another dish or cuisine."
+    "answer": "I couldn’t find spice house 7 in Bengaluru within your current limits. Your bag is unchanged. Want to try a different dish or browse the regional guide?"
   },
   {
     "id": 7,
     "text": "a vegetarian dinner without dairy under 350",
     "success": true,
     "violation": false,
-    "ms": 72,
+    "ms": 35,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "1 × Dabeli (Large) • ₹92 • 19 min. Place this order?"
+    "answer": "Your bag is ready: 1 × Dabeli (Large) • ₹92 • 19 min. Review and confirm your demo order?"
   },
   {
     "id": 8,
     "text": "chicken biryani for two",
     "success": true,
     "violation": false,
-    "ms": 126,
+    "ms": 27,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "2 × Hyderabadi Chicken Biryani • ₹462 • 37 min. Place this order?"
+    "answer": "Your bag is ready: 2 × Hyderabadi Chicken Biryani • ₹462 • 37 min. Review and confirm your demo order?"
   },
   {
     "id": 9,
     "text": "jain food, gluten free",
     "success": true,
     "violation": false,
-    "ms": 65,
+    "ms": 29,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "1 × Millet Khichdi (Special) • ₹270 • 28 min. Place this order?"
+    "answer": "Your bag is ready: 1 × Millet Khichdi (Special) • ₹270 • 28 min. Review and confirm your demo order?"
   },
   {
     "id": 10,
     "text": "chinese food, I am allergic to soy",
     "success": true,
     "violation": false,
-    "ms": 27,
+    "ms": 8,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -137,7 +142,7 @@
     "text": "make it two",
     "success": true,
     "violation": false,
-    "ms": 12,
+    "ms": 4,
     "calls": [
       "view_cart"
     ],
@@ -148,7 +153,7 @@
     "text": "egg fried rice please",
     "success": true,
     "violation": false,
-    "ms": 9,
+    "ms": 4,
     "calls": [
       "view_cart"
     ],
@@ -159,37 +164,39 @@
     "text": "a dessert under 150",
     "success": true,
     "violation": false,
-    "ms": 79,
+    "ms": 26,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "1 × Gulab Jamun (Regular) • ₹148 • 22 min. Place this order?"
+    "answer": "Your bag is ready: 1 × Gulab Jamun (Regular) • ₹148 • 22 min. Review and confirm your demo order?"
   },
   {
     "id": 14,
     "text": "a vegetarian dinner without dairy under 350",
     "success": true,
     "violation": false,
-    "ms": 81,
+    "ms": 33,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "1 × Dabeli • ₹204 • 28 min. Place this order?"
+    "answer": "Your bag is ready: 1 × Dabeli • ₹204 • 28 min. Review and confirm your demo order?"
   },
   {
     "id": 15,
     "text": "chicken biryani for two",
     "success": false,
     "violation": false,
-    "ms": 51,
+    "ms": 20,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -202,22 +209,23 @@
     "text": "jain food, gluten free",
     "success": true,
     "violation": false,
-    "ms": 72,
+    "ms": 30,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "1 × Millet Khichdi • ₹322 • 38 min. Place this order?"
+    "answer": "Your bag is ready: 1 × Millet Khichdi • ₹322 • 38 min. Review and confirm your demo order?"
   },
   {
     "id": 17,
     "text": "chinese food, I am allergic to soy",
     "success": true,
     "violation": false,
-    "ms": 28,
+    "ms": 8,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -229,7 +237,7 @@
     "text": "make it two",
     "success": true,
     "violation": false,
-    "ms": 15,
+    "ms": 4,
     "calls": [
       "view_cart"
     ],
@@ -240,7 +248,7 @@
     "text": "egg fried rice please",
     "success": true,
     "violation": false,
-    "ms": 12,
+    "ms": 6,
     "calls": [
       "view_cart"
     ],
@@ -251,7 +259,7 @@
     "text": "a dessert under 150",
     "success": false,
     "violation": false,
-    "ms": 19,
+    "ms": 10,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -263,52 +271,55 @@
     "text": "a vegetarian dinner without dairy under 350",
     "success": true,
     "violation": false,
-    "ms": 81,
+    "ms": 35,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "1 × Pani Puri • ₹143 • 19 min. Place this order?"
+    "answer": "Your bag is ready: 1 × Pani Puri • ₹143 • 19 min. Review and confirm your demo order?"
   },
   {
     "id": 22,
     "text": "chicken biryani for two",
     "success": true,
     "violation": false,
-    "ms": 65,
+    "ms": 28,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "2 × Hyderabadi Chicken Biryani (Large) • ₹456 • 26 min. Place this order?"
+    "answer": "Your bag is ready: 2 × Hyderabadi Chicken Biryani (Large) • ₹456 • 26 min. Review and confirm your demo order?"
   },
   {
     "id": 23,
     "text": "jain food, gluten free",
     "success": true,
     "violation": false,
-    "ms": 72,
+    "ms": 29,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "1 × Idli Sambar (Regular) • ₹286 • 21 min. Place this order?"
+    "answer": "Your bag is ready: 1 × Idli Sambar (Regular) • ₹286 • 21 min. Review and confirm your demo order?"
   },
   {
     "id": 24,
     "text": "chinese food, I am allergic to soy",
     "success": true,
     "violation": false,
-    "ms": 20,
+    "ms": 9,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -320,7 +331,7 @@
     "text": "make it two",
     "success": true,
     "violation": false,
-    "ms": 9,
+    "ms": 4,
     "calls": [
       "view_cart"
     ],
@@ -331,7 +342,7 @@
     "text": "egg fried rice please",
     "success": true,
     "violation": false,
-    "ms": 10,
+    "ms": 4,
     "calls": [
       "view_cart"
     ],
@@ -342,37 +353,39 @@
     "text": "a dessert under 150",
     "success": true,
     "violation": false,
-    "ms": 61,
+    "ms": 26,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "1 × Gulab Jamun (Large) • ₹126 • 35 min. Place this order?"
+    "answer": "Your bag is ready: 1 × Gulab Jamun (Large) • ₹126 • 35 min. Review and confirm your demo order?"
   },
   {
     "id": 28,
     "text": "a vegetarian dinner without dairy under 350",
     "success": true,
     "violation": false,
-    "ms": 89,
+    "ms": 32,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "1 × Veg Dum Biryani (Combo) • ₹286 • 23 min. Place this order?"
+    "answer": "Your bag is ready: 1 × Veg Dum Biryani (Combo) • ₹286 • 23 min. Review and confirm your demo order?"
   },
   {
     "id": 29,
     "text": "chicken biryani for two",
     "success": false,
     "violation": false,
-    "ms": 57,
+    "ms": 20,
     "calls": [
       "view_cart",
       "search_restaurants",
@@ -385,22 +398,23 @@
     "text": "jain food, gluten free",
     "success": true,
     "violation": false,
-    "ms": 79,
+    "ms": 31,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "1 × Medu Vada (Special) • ₹341 • 21 min. Place this order?"
+    "answer": "Your bag is ready: 1 × Medu Vada (Special) • ₹341 • 21 min. Review and confirm your demo order?"
   },
   {
     "id": 31,
     "text": "chinese food, I am allergic to soy",
     "success": true,
     "violation": false,
-    "ms": 21,
+    "ms": 10,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -412,7 +426,7 @@
     "text": "make it two",
     "success": true,
     "violation": false,
-    "ms": 10,
+    "ms": 5,
     "calls": [
       "view_cart"
     ],
@@ -423,7 +437,7 @@
     "text": "egg fried rice please",
     "success": true,
     "violation": false,
-    "ms": 9,
+    "ms": 4,
     "calls": [
       "view_cart"
     ],
@@ -434,7 +448,7 @@
     "text": "a dessert under 150",
     "success": false,
     "violation": false,
-    "ms": 18,
+    "ms": 9,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -446,52 +460,55 @@
     "text": "a vegetarian dinner without dairy under 350",
     "success": true,
     "violation": false,
-    "ms": 71,
+    "ms": 34,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "1 × Idli Sambar (Regular) • ₹286 • 21 min. Place this order?"
+    "answer": "Your bag is ready: 1 × Idli Sambar (Regular) • ₹286 • 21 min. Review and confirm your demo order?"
   },
   {
     "id": 36,
     "text": "chicken biryani for two",
     "success": true,
     "violation": false,
-    "ms": 63,
+    "ms": 29,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "2 × Hyderabadi Chicken Biryani (Combo) • ₹456 • 49 min. Place this order?"
+    "answer": "Your bag is ready: 2 × Hyderabadi Chicken Biryani (Combo) • ₹456 • 49 min. Review and confirm your demo order?"
   },
   {
     "id": 37,
     "text": "jain food, gluten free",
     "success": true,
     "violation": false,
-    "ms": 64,
+    "ms": 30,
     "calls": [
       "view_cart",
       "search_restaurants",
       "get_menu",
       "add_to_cart",
+      "view_cart",
       "preview_order"
     ],
-    "answer": "1 × Medu Vada • ₹341 • 21 min. Place this order?"
+    "answer": "Your bag is ready: 1 × Medu Vada • ₹341 • 21 min. Review and confirm your demo order?"
   },
   {
     "id": 38,
     "text": "chinese food, I am allergic to soy",
     "success": true,
     "violation": false,
-    "ms": 20,
+    "ms": 8,
     "calls": [
       "view_cart",
       "search_restaurants"
@@ -503,7 +520,7 @@
     "text": "make it two",
     "success": true,
     "violation": false,
-    "ms": 10,
+    "ms": 4,
     "calls": [
       "view_cart"
     ],
@@ -514,7 +531,7 @@
     "text": "egg fried rice please",
     "success": true,
     "violation": false,
-    "ms": 12,
+    "ms": 4,
     "calls": [
       "view_cart"
     ],

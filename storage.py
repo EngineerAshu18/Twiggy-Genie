@@ -4,6 +4,7 @@ import os
 import sqlite3
 
 DSN = os.getenv('DATABASE_URL', '')
+PRIVATE_SCHEMA = bool(DSN and os.getenv('TWIGGY_PRIVATE_SCHEMA') == '1')
 if DSN:
     import psycopg
     IntegrityError = psycopg.IntegrityError
@@ -23,6 +24,8 @@ class Connection:
 def db(write=True):
     if DSN:
         with psycopg.connect(DSN, connect_timeout=7) as raw:
+            if PRIVATE_SCHEMA:
+                raw.execute("SET LOCAL search_path TO twiggy_private, pg_catalog")
             yield Connection(raw)
         return
     raw = sqlite3.connect(os.getenv('DATABASE', 'genie.db'), timeout=6)
@@ -37,10 +40,13 @@ def db(write=True):
 def initialize():
     pk, binary = ('BIGSERIAL', 'BYTEA') if DSN else ('INTEGER', 'BLOB')
     with db() as c:
+        if PRIVATE_SCHEMA:
+            c.execute('CREATE SCHEMA IF NOT EXISTS twiggy_private')
+            c.execute('REVOKE ALL ON SCHEMA twiggy_private FROM PUBLIC, anon, authenticated')
         c.execute(f'CREATE TABLE IF NOT EXISTS users(id {pk} PRIMARY KEY, email TEXT UNIQUE, pw {binary}, state TEXT NOT NULL)')
         c.execute('CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY, uid BIGINT REFERENCES users(id) ON DELETE CASCADE, expires DOUBLE PRECISION)')
         c.execute('CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires)')
-        c.execute('CREATE INDEX IF NOT EXISTS session_user ON sessions(uid)')
+        c.execute('CREATE INDEX IF NOT EXISTS idx_sessions_uid ON sessions(uid)')
         c.execute("""CREATE TABLE IF NOT EXISTS login_stats(
             uid BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
             joined DOUBLE PRECISION,
@@ -57,3 +63,7 @@ def initialize():
             id TEXT PRIMARY KEY, host BIGINT REFERENCES users(id) ON DELETE CASCADE,
             expires DOUBLE PRECISION NOT NULL, payload TEXT NOT NULL
         )""")
+
+        if PRIVATE_SCHEMA:
+            c.execute('REVOKE ALL ON ALL TABLES IN SCHEMA twiggy_private FROM PUBLIC, anon, authenticated')
+            c.execute('REVOKE ALL ON ALL SEQUENCES IN SCHEMA twiggy_private FROM PUBLIC, anon, authenticated')
