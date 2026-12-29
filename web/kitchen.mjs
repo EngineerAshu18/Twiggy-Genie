@@ -16,6 +16,7 @@ const paths={
  bag:'M4 7h16l1 15H3zM8 10V6a4 4 0 1 1 8 0v4'
 }
 document.querySelectorAll('[data-i]').forEach(i=>i.innerHTML='<svg viewBox="0 0 24 24"><path d="'+paths[i.dataset.i]+'"/></svg>')
+let razorpayEnabled=false
 let token=localStorage.token,agent,p,cart,orders,busy=false,voice=false,timer,history=[],trace=[],seen={},watching=new Set(),pendingCity=null,paymentBusy=false,cityNames=['Bengaluru','Bangalore','Mumbai','Delhi','Pune','Hyderabad','Chennai','Lucknow','Patna','Kolkata','Jaipur','Ahmedabad','Kochi','Varanasi','Gaya','Kanpur','Noida','Gurugram']
 const dialog=$('dialog'),feed=$('#feed')
 function toast(msg){
@@ -218,11 +219,13 @@ function checkout(){
   if(!agent.pending)return toast('Review your bag first')
   const preview=agent.pending
   if(agent.discoveryCity||!agent.permitsCart(cart))return toast('Review your current city and food preferences first.')
-  modal('Payment & confirmation','<p>₹'+preview.total+' · '+preview.eta_minutes+' min estimate · '+escape(p.address)+'</p><p>Simulation only. Do not enter card or UPI credentials.</p><form id="pay"><label>Payment method<select name="method"><option value="demo_upi">UPI (demo)</option><option value="demo_card">Card (demo)</option><option value="demo_cod">Cash on delivery (demo)</option></select></label><button class="primary">Confirm demo order · ₹'+preview.total+'</button></form>')
+  modal('Payment & confirmation','<p>₹'+preview.total+' · '+preview.eta_minutes+' min estimate · '+escape(p.address)+'</p><p>Simulation only. Do not enter card or UPI credentials.</p><form id="pay"><label>Payment method<select name="method"><option value="demo_upi">UPI (demo)</option><option value="demo_card">Card (demo)</option><option value="demo_cod">Cash on delivery (demo)</option>'+(razorpayEnabled&&localStorage.member?'<option value="razorpay_test">Online payment · Razorpay TEST</option>':'')+'</select></label><button class="primary">Confirm demo order · ₹'+preview.total+'</button></form>')
   $('#pay').onsubmit=async e=>{
     e.preventDefault();if(paymentBusy)return
+    const method=new FormData(e.target).get('method')
+    if(method==='razorpay_test'){sessionStorage.setItem('twiggy.test.checkout',JSON.stringify({confirmation_id:preview.confirmation_id,second_confirmation:!!agent.second}));location.assign('/payment');return}
     paymentBusy=true;e.submitter.disabled=true
-    try{const order=await api('checkout/demo',{confirmation_id:preview.confirmation_id,method:new FormData(e.target).get('method'),second_confirmation:!!agent.second});agent.pending=null;close();bubble('reply','Demo order placed · ₹'+order.total+' · '+order.payment_method.replace('demo_','').toUpperCase()+'. No money charged.');await refresh();watch(order).catch(e=>toast(e.message))}
+    try{const order=await api('checkout/demo',{confirmation_id:preview.confirmation_id,method,second_confirmation:!!agent.second});agent.pending=null;close();bubble('reply','Demo order placed · ₹'+order.total+' · '+order.payment_method.replace('demo_','').toUpperCase()+'. No money charged.');await refresh();watch(order).catch(e=>toast(e.message))}
     catch(e){toast(e.message)}
     finally{paymentBusy=false;if(e.submitter)e.submitter.disabled=false}
   }
@@ -321,7 +324,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme)
 async function init(){
   if(!token) token=localStorage.token=(await api('eval/token',{})).token
   agent=new Genie(token,'',(n,args,ms,err)=>{if($('#live')) $('#live').textContent='✦ '+n.replaceAll('_',' ')+' · '+ms+' ms';trace.push(n+' · '+ms+' ms '+(err?'blocked':'ok')+'\n'+JSON.stringify(args))})
-  try{const health=await (await fetch('/system/status',{cache:'no-store'})).json();$('#engine').textContent=health.planner.configured?'LLM configured · '+health.planner.provider:'Local assistant · AI not configured';if(health.planner.configured)agent.interpret=text=>api('genie/interpret',{text,previous:(agent.previous||'').slice(0,400),previous_reply:(agent.lastReply||'').slice(0,700),context:JSON.stringify({city:agent.discoveryCity||p?.city,limits:agent.constraints}).slice(0,1000)})}catch{$('#engine').textContent='Planner status unavailable'}
+  try{const health=await (await fetch('/system/status',{cache:'no-store'})).json();$('#engine').textContent=health.planner.configured?'LLM configured · '+health.planner.provider:'Local assistant · AI not configured';razorpayEnabled=health.payment==='razorpay_test';if(health.planner.configured)agent.interpret=text=>api('genie/interpret',{text,previous:(agent.previous||'').slice(0,400),previous_reply:(agent.lastReply||'').slice(0,700),context:JSON.stringify({city:agent.discoveryCity||p?.city,limits:agent.constraints}).slice(0,1000)})}catch{$('#engine').textContent='Planner status unavailable'}
   try{await refresh()}catch(e){
     if(e.message==='Sign in required'){delete localStorage.token;delete localStorage.member;return location.reload()}
     throw e

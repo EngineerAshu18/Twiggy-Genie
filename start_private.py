@@ -21,6 +21,18 @@ if env_file.is_file():
         }:
             os.environ.setdefault(name, value.strip())
 
+# Private local service files, never sourced as shell code.
+for filename, allowed in (
+    ('.env.razorpay', {'RAZORPAY_KEY_ID','RAZORPAY_KEY_SECRET'}),
+    ('.env.email', {'OWNER_NOTIFICATION_EMAIL','SMTP_HOST','SMTP_PORT','SMTP_FROM','SMTP_USER','SMTP_PASSWORD'}),
+):
+    path=Path(filename)
+    if path.is_file():
+        for line in path.read_text().splitlines():
+            key,sep,value=line.partition('=')
+            if sep and key in allowed:
+                os.environ.setdefault(key,value.strip())
+
 # Explicit opt-in: never switch the existing SQLite database silently.
 if '--supabase' in sys.argv:
     config = Path('.env.supabase')

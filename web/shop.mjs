@@ -234,7 +234,7 @@ const steps=stage=>'<div class="steps">'+['Cart','Payment','Confirm'].map((x,i)=
 let payMode='Cash on delivery'
 function payment(){
   if(!cart.total)return showCart()
-  panel('payment','Payment · Demo',steps(1)+summary(cart)+'<div class="panel"><b>Deliver to</b><p>'+esc(p.address)+' · '+esc(p.city)+'</p>'+button('prefs','Edit address')+'</div><p>Choose a simulated payment method. No money will be collected.</p>'+button('method','Cash on delivery · Demo','Cash on delivery','outline block')+button('method','UPI · Demo','UPI','outline block')+button('method','Card · Demo','Card','outline block')+button('cart','Back to cart'))
+  panel('payment','Payment · Demo',steps(1)+summary(cart)+'<div class="panel"><b>Deliver to</b><p>'+esc(p.address)+' · '+esc(p.city)+'</p>'+button('prefs','Edit address')+'</div><p>Choose a simulated payment method. No money will be collected.</p>'+button('method','Cash on delivery · Demo','Cash on delivery','outline block')+button('method','UPI · Demo','UPI','outline block')+button('method','Card · Demo','Card','outline block')+(service.demo?'':'<p><a href="/genie?q=checkout">Razorpay test checkout in Genie →</a></p>')+button('cart','Back to cart'))
 }
 function showCart(){
   panel('cart','Your cart',!cart.total?msg('Your cart is empty','Pick a dish to start your order.','home','Find food'):
@@ -289,7 +289,7 @@ async function place(again){
 }
 function showOrders(){
   panel('orders','Your orders',orders.length?orders.map(o=>'<section class="panel"><div class="row"><b>'+esc(o.items[0].restaurant)+'</b><b>'+money(o.total)+'</b></div>'+
-    esc(o.items.map(x=>x.quantity+' × '+x.name).join(', '))+'<div class="muted">'+esc(o.status.replaceAll('_',' '))+' · '+esc(localStorage.getItem('twiggy.method.'+tasteScope+'.'+o.order_id)||'Demo')+' · '+new Date(o.created*1000).toLocaleString('en-IN')+'</div><div class="row">'+button('track','Details',o.order_id)+button('repeat','Order again',o.order_id)+'</div></section>').join(''):msg('No orders yet','Your order history will appear here.','home','Explore food'))
+    esc(o.items.map(x=>x.quantity+' × '+x.name).join(', '))+'<div class="muted">'+esc(o.status.replaceAll('_',' '))+' · '+esc(localStorage.getItem('twiggy.method.'+tasteScope+'.'+o.order_id)||(o.payment_method==='razorpay_test'?'Razorpay Test · verified':'Demo'))+' · '+new Date(o.created*1000).toLocaleString('en-IN')+'</div><div class="row">'+button('track','Details',o.order_id)+button('repeat','Order again',o.order_id)+'</div></section>').join(''):msg('No orders yet','Your order history will appear here.','home','Explore food'))
 }
 function tracking(o){
   const draw=current=>{

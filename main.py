@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request, HTTPException, BackgroundTasks
 from fastapi.responses import FileResponse, StreamingResponse, Response, RedirectResponse, JSONResponse
 import oauth
+import payments
 from concierge import notify, nearest
 import csv, io
 from fastapi.staticfiles import StaticFiles
@@ -139,7 +140,9 @@ class Cart(BaseModel):
     requires_second_confirmation:bool=False
 
 class Order(Cart):
-    payment_method:Literal['demo','demo_upi','demo_card','demo_cod']='demo'
+    payment_method:Literal['demo','demo_upi','demo_card','demo_cod','razorpay_test']='demo'
+    payment_status:Literal['simulated','test_captured']='simulated'
+    payment_id:str|None=None
     order_id:str
     status:str
     created:float
@@ -315,7 +318,7 @@ def throttled(key, limit):
 @app.middleware('http')
 async def auth(request:Request,call_next):
     path=request.url.path
-    limits={'/owner/report':20,'/owner/events.csv':10,'/api/genie/intent':30,'/api/login':20,'/api/signup':10,'/api/eval/token':180,'/api/suggest':45,'/api/genie/interpret':45,'/api/groups':15}
+    limits={'/owner/report':20,'/owner/events.csv':10,'/api/genie/intent':30,'/api/login':20,'/api/signup':10,'/api/eval/token':180,'/api/suggest':45,'/api/genie/interpret':45,'/api/groups':15,'/api/payments/start':12,'/api/payments/verify':30,'/api/payments/reconcile':30}
     if path.startswith('/auth/') and throttled((request.client.host if request.client else '',path),30):
         return JSONResponse({'detail':'Please try again later.'},429)
     if path in limits and throttled((request.client.host if request.client else '',path),limits[path]):
@@ -330,7 +333,7 @@ async def auth(request:Request,call_next):
     response.headers['Referrer-Policy']='no-referrer' if path.startswith('/auth/') else 'same-origin'
     if path.startswith('/web/assets/'):
         response.headers['Cache-Control']='public, max-age=86400'
-    if path.startswith(('/api/', '/mcp','/owner','/auth/')):
+    if path.startswith(('/api/', '/mcp','/owner','/auth/','/payment')):
         response.headers['Cache-Control']='no-store'
     if path in ('/','/profile','/web/profile.html','/owner','/web/owner.html'):
         response.headers['Content-Security-Policy']="default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
@@ -474,6 +477,117 @@ def demo_checkout(body:DemoCheckout):
     try: return commit_order(body.confirmation_id,body.second_confirmation,body.method)
     except ValueError as e: raise HTTPException(409,str(e))
 
+class TestPaymentStart(BaseModel):
+    confirmation_id:str=Field(min_length=16,max_length=128)
+    second_confirmation:bool=False
+
+class TestPaymentCheck(BaseModel):
+    attempt_id:str=Field(pattern=r'^[a-f0-9]{24}$')
+
+class TestPaymentVerify(TestPaymentCheck):
+    razorpay_order_id:str=Field(pattern=r'^order_[A-Za-z0-9]{6,64}$')
+    razorpay_payment_id:str=Field(pattern=r'^pay_[A-Za-z0-9]{6,64}$')
+    razorpay_signature:str=Field(pattern=r'^[a-f0-9]{64}$')
+
+def payment_user():
+    registered_account()
+    if not payments.config(): raise HTTPException(503,'Razorpay Test Mode is not configured.')
+
+def payment_public(a):
+    return {'attempt_id':a['id'],'gateway_order_id':a['gateway_order_id'],
+            'key_id':payments.config()[0] if payments.config() else None,
+            'amount':a['amount'],'currency':'INR','status':a['status'],
+            'items':a['order']['items'],'address':a['order']['address'],
+            'order_id':a['order']['order_id'] if a['status']=='test_captured' else None}
+
+def payment_attempt(s,key):
+    a=next((a for a in s.get('test_payments',[]) if a['id']==key),None)
+    if not a: raise HTTPException(404,'Payment attempt not found.')
+    return a
+
+@app.get('/api/payments')
+def payment_history():
+    registered_account()
+    with state(False) as s:
+        return {'enabled':bool(payments.config()),'attempts':[payment_public(a) for a in s.get('test_payments',[])][-50:]}
+
+@app.post('/api/payments/start')
+def payment_start(body:TestPaymentStart):
+    payment_user()
+    try:
+        with state() as s:
+            attempts=s.setdefault('test_payments',[])
+            proof=digest(body.confirmation_id)
+            for a in attempts:
+                if a['preview_hash']==proof or proof in a.get('preview_aliases',[]): return payment_public(a)
+            a=s['preview']
+            result=cart(s)
+            if not result.items or not a or a[0]!=proof or time.time()>=a[1] or result.total!=a[2]:
+                raise HTTPException(409,'Preview expired or changed. Review your bag again.')
+            if result.requires_second_confirmation and not body.second_confirmation:
+                raise HTTPException(409,'Confirm again above ₹2,000.')
+            for pending in attempts:
+                if pending['status']=='pending' and pending['basket']==s['cart'] and pending['profile']==s['profile']:
+                    pending['preview_aliases']=(pending.get('preview_aliases',[])+[proof])[-20:]
+                    s['preview']=None
+                    return payment_public(pending)
+            if sum(x['status']=='pending' for x in attempts)>=20:
+                raise HTTPException(409,'Check existing pending test payments first.')
+            attempt_id=secrets.token_hex(12)
+            order=Order(**result.model_dump(),order_id=secrets.token_hex(6),status='PLACED',
+                        created=time.time(),address=s['profile']['address'],payment_method='razorpay_test')
+            gateway_id=payments.create_order(result.total*100,'twiggy_'+attempt_id)
+            record={'id':attempt_id,'preview_hash':proof,'gateway_order_id':gateway_id,
+                     'amount':result.total*100,'status':'pending','order':order.model_dump(),
+                     'basket':dict(s['cart']),'profile':dict(s['profile'])}
+            attempts.append(record)
+            s['preview']=None
+            return payment_public(record)
+    except payments.GatewayError as e: raise HTTPException(502,str(e))
+    except ValueError as e: raise HTTPException(409,str(e))
+
+def finalize_test_payment(s,a,payment):
+    if a['status']=='test_captured': return payment_public(a)
+    if not payments.matching_payment(payment,a['gateway_order_id'],a['amount']):
+        return payment_public(a)
+    # Same transaction as the captured marker; repeated callbacks cannot create another order.
+    order=a['order']
+    order.update(created=time.time(),payment_status='test_captured',payment_id=payment['id'])
+    s['orders'].insert(0,order)
+    a['status']='test_captured'
+    if s['cart']==a['basket'] and s['profile']==a['profile'] and s['preview'] is None:
+        s.update(cart={},preview=None)
+    return payment_public(a)
+
+@app.post('/api/payments/verify')
+def payment_verify(body:TestPaymentVerify):
+    payment_user()
+    try:
+        with state() as s:
+            a=payment_attempt(s,body.attempt_id)
+            if body.razorpay_order_id!=a['gateway_order_id'] or not payments.verify_signature(
+                    a['gateway_order_id'],body.razorpay_payment_id,body.razorpay_signature):
+                raise HTTPException(400,'Invalid payment signature.')
+            if a['status']=='test_captured': return payment_public(a)
+            payment=payments.fetch_payment(body.razorpay_payment_id)
+            if payment.get('id')!=body.razorpay_payment_id or payment.get('order_id')!=a['gateway_order_id'] or payment.get('amount')!=a['amount'] or payment.get('currency')!='INR':
+                raise HTTPException(409,'Gateway payment does not match this order.')
+            return finalize_test_payment(s,a,payment)
+    except payments.GatewayError as e: raise HTTPException(502,str(e))
+
+@app.post('/api/payments/reconcile')
+def payment_reconcile(body:TestPaymentCheck):
+    payment_user()
+    try:
+        with state() as s:
+            a=payment_attempt(s,body.attempt_id)
+            if a['status']=='test_captured': return payment_public(a)
+            for payment in payments.fetch_order_payments(a['gateway_order_id']):
+                if payments.matching_payment(payment,a['gateway_order_id'],a['amount']):
+                    return finalize_test_payment(s,a,payment)
+            return payment_public(a)
+    except payments.GatewayError as e: raise HTTPException(502,str(e))
+
 @app.get('/api/me')
 def me():
     with state(False) as s:
@@ -589,7 +703,7 @@ def system_locations():
 @app.get('/system/status')
 def system_status():
     with db(False) as c: c.execute('SELECT 1').fetchone()
-    result={'payment':'simulation_only','api':'ready','database':'PostgreSQL' if DSN else 'SQLite','planner':provider_config(),
+    result={'payment':'razorpay_test' if payments.config() else 'simulation_only','api':'ready','database':'PostgreSQL' if DSN else 'SQLite','planner':provider_config(),
             'restaurants':len(stores),'dishes':len(dishes),'cities':list(centers)}
     try:
         rows=json.loads(Path('results.json').read_text())
@@ -672,6 +786,9 @@ def home(): return FileResponse('web/landing.html')
 def explore(): return FileResponse('web/index.html')
 @app.get('/genie',include_in_schema=False)
 def genie_page(): return FileResponse('web/kitchen.html')
+
+@app.get('/payment',include_in_schema=False)
+def payment_page(): return FileResponse('web/payment.html')
 
 @app.get('/profile',include_in_schema=False)
 def profile_page(): return FileResponse('web/profile.html')
