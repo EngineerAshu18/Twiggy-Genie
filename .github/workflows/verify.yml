@@ -4,14 +4,14 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - run: python -m pip install -r requirements.txt
@@ -30,26 +30,87 @@ jobs:
           PY
       - run: node atlas-test.cjs && node refresh-test.cjs && python test_compare.py && python test_owner.py
   browsers:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --ipc=host --init
+    defaults:
+      run:
+        shell: bash
+    env:
+      CI: 'true'
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4
+
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - run: python -m pip install -r requirements.txt
-      - run: npm install --no-save playwright && npx playwright install --with-deps chromium firefox webkit
-      - run: |
-          python -m uvicorn main:app --port 8011 &
-          trap 'kill $!' EXIT
-          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8011/healthz
+          package-manager-cache: false
+
+      - name: Install Python dependencies
+        timeout-minutes: 5
+        run: python -m pip install -r requirements.txt
+
+      - name: Install matching Playwright package
+        timeout-minutes: 5
+        run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.66.0
+
+      - name: Verify preinstalled browsers
+        timeout-minutes: 3
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium, firefox, webkit } from 'playwright';
+          for (const engine of [chromium, firefox, webkit]) {
+            const browser = await engine.launch();
+            await browser.close();
+            console.log('READY:', engine.name());
+          }
+          JS
+
+      - name: Run all browser regression tests
+        timeout-minutes: 15
+        run: |
+          python -m uvicorn main:app --host 127.0.0.1 --port 8011 > browser-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
+
+          python - <<'PYTHON'
+          import time
+          from urllib.request import urlopen
+
+          for _ in range(30):
+              try:
+                  with urlopen(
+                      'http://127.0.0.1:8011/healthz',
+                      timeout=2
+                  ) as response:
+                      if response.status == 200:
+                          print('Server ready')
+                          break
+              except OSError:
+                  pass
+              time.sleep(1)
+          else:
+              raise SystemExit('Server did not become ready')
+          PYTHON
+
           node browser-check.mjs
           node next-browser.mjs
-      - uses: actions/upload-artifact@v4
+
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: twiggy-browser-checks
-          path: screens/
+          path: |
+            screens/
+            concierge-*.png
+            genie-*.png
+            studio-*.png
+            browser-server.log
+          if-no-files-found: ignore
