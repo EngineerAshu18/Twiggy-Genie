@@ -36,6 +36,13 @@ const one={D0001:1},two={D0001:2}
 await put(one)
 await put(two,{},409)
 await put({D0001:1,D0026:1},one,400)
+const mixed={D0001:1,D0151:1,D0451:1}
+const combined=await put(mixed,one)
+assert.equal(combined.total,777)
+assert.equal(new Set(combined.items.map(x=>x.restaurant_id)).size,3)
+await put({...mixed,D0505:1},mixed,400)
+assert.equal((await api('/api/me')).cart.total,777)
+await put(one,mixed)
 assert.equal((await api('/api/me')).cart.total,343)
 const preview=await api('/api/commerce/preview_order',{})
 await put(two,one)
@@ -51,3 +58,14 @@ const order=await api('/api/commerce/place_order',{confirmation_id:review.confir
 assert.equal(order.total,343)
 assert.equal((await api('/api/commerce/cancel_order',{order_id:order.order_id})).status,'CANCELLED')
 console.log('Storefront tests passed across six cities, image coverage, local-language search, filters, cart rollback and checkout')
+
+key=(await api('/api/eval/token',{city:'Bengaluru',diet:'nonveg',budget:900})).token
+for(const dish_id of Object.keys(mixed))await api('/api/commerce/add_to_cart',{dish_id})
+const multi=await api('/api/commerce/preview_order',{})
+const body={confirmation_id:multi.confirmation_id,method:'demo_upi'}
+const receipt=await api('/api/checkout/demo',body)
+assert.equal(receipt.total,777)
+assert.equal(new Set(receipt.items.map(x=>x.restaurant_id)).size,3)
+await api('/api/checkout/demo',body,409)
+assert.equal((await api('/api/me')).orders.length,1)
+console.log('PASS: three kitchens, one combined demo checkout and no duplicate order')

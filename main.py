@@ -5,9 +5,24 @@ from typing import Literal
 from pathlib import Path
 from fastapi import FastAPI, Request, HTTPException, BackgroundTasks
 from fastapi.responses import FileResponse, StreamingResponse, Response, RedirectResponse, JSONResponse
+def load_live():
+    import stat
+    path=Path.home()/'.config/twiggy-genie/live.json'
+    if 'pm_id' not in os.environ or not path.exists(): return
+    info=path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode & 0o077:
+        raise RuntimeError('Use a private Twiggy configuration file with mode 600')
+    allowed=set('GEMINI_API_KEY GEMINI_MODEL GEMINI_FALLBACK_MODEL SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASSWORD SMTP_FROM OWNER_NOTIFICATION_EMAIL SUPABASE_URL SUPABASE_PUBLISHABLE_KEY APP_PUBLIC_URL RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET TWIGGY_OWNER_SHA256'.split())
+    config=json.loads(path.read_text())
+    if not isinstance(config,dict) or set(config)-allowed or not all(isinstance(v,str) for v in config.values()):
+        raise RuntimeError('Invalid Twiggy configuration')
+    for k,v in config.items():
+        if not os.getenv(k): os.environ[k]=v
+
+load_live()
 import oauth
 import payments
-from concierge import notify, nearest
+from concierge import notify, nearest, send_mail
 import csv, io
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
@@ -68,6 +83,10 @@ class Account(BaseModel):
     password:str=Field(min_length=8,max_length=256)
 
 initialize()
+with db() as conn:
+    conn.execute('''CREATE TABLE IF NOT EXISTS password_resets(
+        uid BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        hash TEXT UNIQUE NOT NULL,expires DOUBLE PRECISION NOT NULL)''')
 
 uid=ContextVar('uid')
 def digest(t): return hashlib.sha256(t.encode()).hexdigest()
@@ -223,7 +242,7 @@ def add_to_cart(dish_id:str,quantity:int=1,mode:Literal['add','set','swap']='add
             n=quantity+(items.get(dish_id,0) if mode=='add' else 0)
             if quantity<1 or n>99: raise ValueError('Choose 1–99 servings')
             items[dish_id]=n
-        if len({dishes[k]['restaurant_id'] for k in items})>1: raise ValueError('One kitchen per cart. Remove existing items first.')
+        # Personal demo carts may combine kitchens. cart() validates every line.
         s['preview']=None
         return cart(s)
 
@@ -289,6 +308,14 @@ def cancel_order(order_id:str)->Order:
 remote=mcp.streamable_http_app()
 @asynccontextmanager
 async def lifespan(app):
+    import logging
+    google=oauth.settings()
+    mail=all(os.getenv(k,'').strip() for k in ('SMTP_HOST','SMTP_FROM','OWNER_NOTIFICATION_EMAIL'))
+    if os.getenv('SMTP_USER') and not os.getenv('SMTP_PASSWORD'): mail=False
+    logging.getLogger('uvicorn.error').info(
+        'Twiggy config only | Google origin=%s | mail=%s | owner=%s | Razorpay test=%s | planner=%s | database=%s',
+        google[2] if google else 'disabled',mail,bool(owner_hash()),
+        bool(payments.config()),provider_config()['provider'],'PostgreSQL' if DSN else 'SQLite')
     async with mcp.session_manager.run(): yield
 
 app=FastAPI(lifespan=lifespan)
@@ -319,7 +346,7 @@ def throttled(key, limit):
 async def auth(request:Request,call_next):
     path=request.url.path
     limits={'/owner/report':20,'/owner/events.csv':10,'/api/genie/intent':30,'/api/login':20,'/api/signup':10,'/api/eval/token':180,'/api/suggest':45,'/api/genie/interpret':45,'/api/groups':15,'/api/payments/start':12,'/api/payments/verify':30,'/api/payments/reconcile':30}
-    if path.startswith('/auth/') and throttled((request.client.host if request.client else '',path),30):
+    if path.startswith('/auth/') and throttled((request.client.host if request.client else '',path),{'/auth/forgot':5,'/auth/reset':12}.get(path,30)):
         return JSONResponse({'detail':'Please try again later.'},429)
     if path in limits and throttled((request.client.host if request.client else '',path),limits[path]):
         return JSONResponse({'detail':'Please wait a minute and try again.'},429,headers={'Retry-After':'60'})
@@ -361,6 +388,47 @@ def login(a:Account,background:BackgroundTasks):
         result=issue(c,row[0])
     background.add_task(notify,'login')
     return result
+
+class Forgot(BaseModel):
+    email:str=Field(min_length=4,max_length=150,pattern=r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$')
+
+class Reset(BaseModel):
+    token:str=Field(pattern=r'^[A-Za-z0-9_-]{43}$')
+    password:str=Field(min_length=8,max_length=256)
+
+def recovery_email(email,origin):
+    now=time.time()
+    token=secrets.token_urlsafe(32)
+    with db() as c:
+        row=c.execute('SELECT id FROM users WHERE email=? AND pw IS NOT NULL',(email,)).fetchone()
+        if not row: return
+        issued=c.execute('''INSERT INTO password_resets(uid,hash,expires) VALUES(?,?,?)
+            ON CONFLICT(uid) DO UPDATE SET hash=excluded.hash,expires=excluded.expires
+            WHERE password_resets.expires<=? RETURNING uid''',(row[0],digest(token),now+900,now+840)).fetchone()
+    if issued:
+        send_mail(email,'Reset your Twiggy password',
+                  'Use this link once within 15 minutes to set a new password.\n\n'+origin+
+                  '/#reset='+token+'\n\nIf you did not request this, ignore this message.')
+
+@app.post('/auth/forgot')
+def forgot(data:Forgot,background:BackgroundTasks):
+    origin=os.getenv('APP_PUBLIC_URL','').rstrip('/')
+    if origin not in ('https://twiggy-genie.helpothers.space','http://127.0.0.1:8011') or not all(
+            os.getenv(k) for k in ('SMTP_HOST','SMTP_FROM')) or (os.getenv('SMTP_USER') and not os.getenv('SMTP_PASSWORD')):
+        raise HTTPException(503,'Password recovery is unavailable. Please contact the site owner.')
+    background.add_task(recovery_email,data.email.lower(),origin)
+    return {'ok':True}
+
+@app.post('/auth/reset')
+def reset_password(data:Reset):
+    with db() as c:
+        row=c.execute('DELETE FROM password_resets WHERE hash=? AND expires>? RETURNING uid',
+                      (digest(data.token),time.time())).fetchone()
+        if not row: raise HTTPException(400,'Invalid or expired link. Request a new one.')
+        c.execute('UPDATE users SET pw=? WHERE id=? AND pw IS NOT NULL',
+                  (password(data.password,secrets.token_bytes(16)),row[0]))
+        c.execute('DELETE FROM sessions WHERE uid=?',(row[0],))
+    return {'ok':True}
 
 @app.get('/auth/config')
 def google_config():
@@ -731,8 +799,6 @@ def replace_bag(body:Basket):
         lines=body.items
         if any(k not in dishes or not 1<=v<=99 for k,v in lines.items()):
             raise HTTPException(400,'Invalid dish or quantity')
-        if len({dishes[k]['restaurant_id'] for k in lines})>1:
-            raise HTTPException(400,'Choose one restaurant per order.')
         s.update(cart=lines,preview=None)
         try: return cart(s)
         except ValueError as e: raise HTTPException(400,str(e))
@@ -799,18 +865,26 @@ def studio_page(): return FileResponse('web/studio.html')
 @app.get('/group',include_in_schema=False)
 def group_page(): return FileResponse('web/group.html')
 
+def owner_hash():
+    key=os.getenv('TWIGGY_OWNER_KEY','').strip()
+    if key: return digest(key) if len(key)>=32 else ''
+    value=os.getenv('TWIGGY_OWNER_SHA256','')
+    return value if re.fullmatch('[0-9a-f]{64}',value) else ''
+
+def check_owner(request):
+    expected=owner_hash()
+    if not expected: raise HTTPException(404,'Owner access is disabled')
+    header=request.headers.get('authorization','')
+    if not header.startswith('Bearer ') or not secrets.compare_digest(digest(header[7:]),expected):
+        raise HTTPException(401,'Invalid owner key')
+
 @app.get('/owner',include_in_schema=False)
 def owner_page():
     return FileResponse('web/owner.html')
 
 @app.get('/owner/report',include_in_schema=False)
 def owner_report(request:Request,offset:Annotated[int,Query(ge=0,le=100000000)]=0):
-    secret=os.environ.get('TWIGGY_OWNER_KEY','').strip()
-    if len(secret)<32:
-        raise HTTPException(404,'Owner access is disabled')
-    header=request.headers.get('authorization','')
-    if not secrets.compare_digest(header.encode(),('Bearer '+secret).encode()):
-        raise HTTPException(401,'Invalid owner key')
+    check_owner(request)
     with db(False) as c:
         registered,unique,total=c.execute("""SELECT COUNT(*),COUNT(s.last_login),
             COALESCE(SUM(s.successes),0) FROM users u LEFT JOIN login_stats s ON u.id=s.uid
@@ -823,10 +897,7 @@ def owner_report(request:Request,offset:Annotated[int,Query(ge=0,le=100000000)]=
 
 @app.get('/owner/events.csv',include_in_schema=False)
 def owner_events(request:Request):
-    secret=os.getenv('TWIGGY_OWNER_KEY','').strip()
-    if len(secret)<32: raise HTTPException(404,'Owner access is disabled')
-    if not secrets.compare_digest(request.headers.get('authorization','').encode(),('Bearer '+secret).encode()):
-        raise HTTPException(401,'Invalid owner key')
+    check_owner(request)
     with db(False) as c:
         records=c.execute("SELECT u.email,e.event,e.occurred FROM login_events e JOIN users u ON u.id=e.uid ORDER BY e.id DESC LIMIT 10000").fetchall()
     from datetime import datetime, timezone

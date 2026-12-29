@@ -16,7 +16,7 @@ async function load(page){
   el('message').textContent=''
   try{
     const r=await fetch('/owner/report?offset='+page,{cache:'no-store',redirect:'error',headers:{Authorization:'Bearer '+secret}})
-    if(!r.ok)throw new Error(r.status===429?'Please try again later.':'Check the owner key or server configuration.')
+    if(!r.ok)throw new Error(r.status===429?'Please try again later.':r.status===404?'Owner reports are disabled or unavailable on this server.':r.status===401?'Use the owner key configured on this server.':'Could not load the report. Try again.')
     const data=await r.json()
     if(current!==version)return
     offset=page

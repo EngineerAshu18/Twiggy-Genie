@@ -224,17 +224,17 @@ function details(x){
     '<p class="muted">Photos are illustrative. Ingredient lists may be incomplete. Confirm allergies with the restaurant.</p><div class="row">'+button('like',icon('heart')+(saved.has(x.id)?'Saved':'Save'),x.id)+controls(x)+'</div>'+(cart.total?block('cart','View cart · '+money(cart.total)):''))
 }
 function orderLines(c,edit){
-  return c.items.map(x=>'<div class="row line">'+picture(x)+'<div class="fill"><strong>'+esc(x.name)+'</strong><div class="muted">'+x.quantity+' × '+money(x.price)+'</div></div>'+(edit?controls(x):'<b>'+money(x.price*x.quantity)+'</b>')+'</div>').join('')
+  return c.items.map(x=>'<div class="row line">'+picture(x)+'<div class="fill"><strong>'+esc(x.name)+'</strong><div class="muted">'+esc(x.restaurant)+' · '+x.quantity+' × '+money(x.price)+'</div></div>'+(edit?controls(x):'<b>'+money(x.price*x.quantity)+'</b>')+'</div>').join('')
 }
 function summary(c,edit=false){
-  return '<h3>'+esc(c.items[0].restaurant)+'</h3>'+orderLines(c,edit)+
+  return '<h3>'+esc([...new Set(c.items.map(x=>x.restaurant))].join(' + '))+'</h3>'+orderLines(c,edit)+
     '<div class="row"><strong>Order total</strong><b>'+money(c.total)+'</b></div><div class="muted">'+c.eta_minutes+' min estimate · No extra charges</div>'
 }
 const steps=stage=>'<div class="steps">'+['Cart','Payment','Confirm'].map((x,i)=>'<span class="'+(i<=stage?'done':'')+'" '+(i===stage?'aria-current="step"':'')+'>'+ (i+1)+' '+x+'</span>').join('')+'</div>'
 let payMode='Cash on delivery'
 function payment(){
   if(!cart.total)return showCart()
-  panel('payment','Payment · Demo',steps(1)+summary(cart)+'<div class="panel"><b>Deliver to</b><p>'+esc(p.address)+' · '+esc(p.city)+'</p>'+button('prefs','Edit address')+'</div><p>Choose a simulated payment method. No money will be collected.</p>'+button('method','Cash on delivery · Demo','Cash on delivery','outline block')+button('method','UPI · Demo','UPI','outline block')+button('method','Card · Demo','Card','outline block')+(service.demo?'':'<p><a href="/genie?q=checkout">Razorpay test checkout in Genie →</a></p>')+button('cart','Back to cart'))
+  panel('payment','Payment · Demo',steps(1)+summary(cart)+'<div class="panel"><b>Deliver to</b><p>'+esc(p.address)+' · '+esc(p.city)+'</p>'+button('prefs','Edit address')+'</div><p>Choose a simulated payment method. No money will be collected.</p>'+button('method','Cash on delivery · Demo','Cash on delivery','outline block')+button('method','UPI · Demo','UPI','outline block')+button('method','Card · Demo','Card','outline block')+(service.demo?'':'<p><a href="/genie?q=checkout">Check Razorpay Test availability in Genie →</a></p>')+button('cart','Back to cart'))
 }
 function showCart(){
   panel('cart','Your cart',!cart.total?msg('Your cart is empty','Pick a dish to start your order.','home','Find food'):
@@ -253,7 +253,7 @@ async function setBag(items,openBag=false){
 function change(id,delta){
   const x=dish(id),items=lines(cart.items)
   if(!x)return toast('Dish unavailable. Refresh your menu.')
-  if(cart.total&&cart.items[0].restaurant_id!==x.restaurant_id){
+  if(service.demo&&cart.total&&cart.items[0].restaurant_id!==x.restaurant_id){
     return confirmChange('Switch restaurants?','Replace the current cart from '+cart.items[0].restaurant+' with '+x.name+' from '+x.restaurant+'?','Replace cart',()=>setBag({[id]:1},true))
   }
   items[id]=(items[id]||0)+delta
@@ -288,7 +288,7 @@ async function place(again){
   tracking(order)
 }
 function showOrders(){
-  panel('orders','Your orders',orders.length?orders.map(o=>'<section class="panel"><div class="row"><b>'+esc(o.items[0].restaurant)+'</b><b>'+money(o.total)+'</b></div>'+
+  panel('orders','Your orders',orders.length?orders.map(o=>'<section class="panel"><div class="row"><b>'+esc([...new Set(o.items.map(x=>x.restaurant))].join(' + '))+'</b><b>'+money(o.total)+'</b></div>'+
     esc(o.items.map(x=>x.quantity+' × '+x.name).join(', '))+'<div class="muted">'+esc(o.status.replaceAll('_',' '))+' · '+esc(localStorage.getItem('twiggy.method.'+tasteScope+'.'+o.order_id)||(o.payment_method==='razorpay_test'?'Razorpay Test · verified':'Demo'))+' · '+new Date(o.created*1000).toLocaleString('en-IN')+'</div><div class="row">'+button('track','Details',o.order_id)+button('repeat','Order again',o.order_id)+'</div></section>').join(''):msg('No orders yet','Your order history will appear here.','home','Explore food'))
 }
 function tracking(o){
@@ -353,7 +353,7 @@ function login(target){
  input('Demo PIN · 1234','pin','1234','password','required inputmode="numeric" maxlength="4" autocomplete="off"')+
  '<button class="solid block" type="submit">Sign in to demo →</button></form>'
  const liveForm='<form class="stack" id="auth"><p>The site owner can see your sign-up email, registration date, successful login count and last login time for account management. Guest orders stay separate.</p>'+input('Email','email','','email','required autocomplete="email"')+input('Password','password','','password','required minlength="8" maxlength="256"')+'<button class="solid block" value="login">Sign in</button><button class="outline" value="signup">Create account</button></form>'
- panel('login',service.demo?'Demo sign in':'Sign in',intro+(service.demo?demoForm:liveForm+'<p><a href="/?signin=1">More sign-in options, including Google →</a></p>'))
+ panel('login',service.demo?'Demo sign in':'Sign in',intro+(service.demo?demoForm:liveForm+'<p><a href="/?signin=1">Continue with Google →</a></p><p><a href="/?forgot=1">Forgot password?</a></p>'))
 }
 function enterDemo(email,pin){
  if(!service.demo||email!=='demo@twiggy.example'||pin!=='1234')throw Error('Use demo@twiggy.example and PIN 1234.')

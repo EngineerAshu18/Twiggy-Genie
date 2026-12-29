@@ -4,14 +4,18 @@ from email.message import EmailMessage
 
 def notify(event):
     target=os.getenv('OWNER_NOTIFICATION_EMAIL','').strip()
+    send_mail(target,'Twiggy account activity: '+event,
+              'A successful '+event+' was recorded. Sign in to your private /owner dashboard to see the details. No password, location or account email is sent.')
+
+def send_mail(target,subject,body):
     host=os.getenv('SMTP_HOST','').strip()
     sender=os.getenv('SMTP_FROM','').strip()
     if not all((target,host,sender)): return
     try:
         msg=EmailMessage()
         msg['From']=sender; msg['To']=target
-        msg['Subject']='Twiggy account activity: '+event
-        msg.set_content('A successful '+event+' was recorded. Sign in to your private /owner dashboard to see the details. No password, location or account email is sent.')
+        msg['Subject']=subject
+        msg.set_content(body)
         port=int(os.getenv('SMTP_PORT','465'))
         context=ssl.create_default_context()
         client=smtplib.SMTP_SSL(host,port,timeout=8,context=context) if port==465 else smtplib.SMTP(host,port,timeout=8)
@@ -19,8 +23,8 @@ def notify(event):
             if port!=465: client.starttls(context=context)
             if os.getenv('SMTP_USER'): client.login(os.environ['SMTP_USER'],os.environ['SMTP_PASSWORD'])
             client.send_message(msg)
-    except Exception:
-        logging.getLogger(__name__).warning('Owner notification could not be delivered')
+    except Exception as err:
+        logging.getLogger(__name__).warning('Twiggy email failed (%s)',type(err).__name__)
 
 def nearest(lat,lng,centers):
     def distance(p):

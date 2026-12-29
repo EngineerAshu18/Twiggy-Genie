@@ -1,5 +1,5 @@
-import {Genie} from './agent.mjs?v=20261228-context'
-import {detectDish,language,choose,isApproval,findCity} from './conversation.mjs?v=20261228-context'
+import {Genie} from './agent.mjs?v=20261229-hinglish'
+import {detectDish,language,choose,isApproval,findCity} from './conversation.mjs?v=20261229-hinglish'
 import {photos,baseName} from './search.mjs'
 const $=s=>document.querySelector(s)
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -83,7 +83,7 @@ async function refresh(){
   $('#identity').textContent=localStorage.member?(p.display_name||'My Profile'):'Guest · Sign in'
   $('#accountAvatar').textContent=localStorage.member?(p.display_name||'M').trim().slice(0,1).toUpperCase()||'M':'G'
   $('#count').textContent=$('#qty').textContent=cart.items.reduce((n,x)=>n+x.quantity,0)
-  $('#items').innerHTML=cart.total?'<b>'+escape(cart.items[0].restaurant)+'</b>'+cart.items.map(x=>'<div class="line">'+photo(x)+'<div class="space"><b>'+escape(x.name)+'</b><br>'+chip('−','set',x.id+':'+(x.quantity-1))+' '+x.quantity+' '+chip('+','set',x.id+':'+(x.quantity+1))+'</div>₹'+x.quantity*x.price+'</div>').join('')+'<div class="row"><h2>Total</h2><b>₹'+cart.total+'</b></div>'+cart.eta_minutes+' min · '+escape(p.address)+primary('Review order →','ask','Review'):empty
+  $('#items').innerHTML=cart.total?cart.items.map(x=>'<b>'+escape(x.restaurant)+'</b><div class="line">'+photo(x)+'<div class="space"><b>'+escape(x.name)+'</b><br>'+chip('−','set',x.id+':'+(x.quantity-1))+' '+x.quantity+' '+chip('+','set',x.id+':'+(x.quantity+1))+'</div>₹'+x.quantity*x.price+'</div>').join('')+'<div class="row"><h2>Total</h2><b>₹'+cart.total+'</b></div>'+cart.eta_minutes+' min · '+escape(p.address)+primary('Review order →','ask','Review'):empty
   const context=agent?.constraints
   const chatLimits=context?'<div class="panel"><b>Current chat limits</b><div class="meta">₹'+context.cap+(context.diet?' · '+escape(context.diet):'')+(context.noOnionGarlic?' · no onion/garlic preference':'')+(context.eta<999?' · '+context.eta+' min':'')+(context.allergy.length?' · avoid '+escape(context.allergy.join(', ')):'')+'</div><div class="meta">'+(agent.discoveryCity?'Exploring '+escape(agent.discoveryCity)+' · delivery remains '+escape(p.city):'Delivery: '+escape(p.city))+'</div></div>':''
   $('#safety').innerHTML=chatLimits+'<div class="panel"><div class="row"><b>Order budget</b> ₹'+cart.total+' / ₹'+p.budget+'</div><progress value="'+cart.total+'" max="'+p.budget+'"></progress><div class="meta">₹'+(p.budget-cart.total)+' remaining</div></div><div class="panel"><div class="row"><b>✓  Food preferences</b><button data-act="profile">Edit</button></div>'+({veg:'Vegetarian',jain:'Jain',nonveg:'Non-vegetarian',eggetarian:'Eggetarian'}[p.diet])+'<div class="meta">'+(p.allergens.length?'Avoid '+escape(p.allergens.join(', ')):'No allergies set')+'</div></div>'
@@ -219,10 +219,28 @@ function checkout(){
   if(!agent.pending)return toast('Review your bag first')
   const preview=agent.pending
   if(agent.discoveryCity||!agent.permitsCart(cart))return toast('Review your current city and food preferences first.')
-  modal('Payment & confirmation','<p>₹'+preview.total+' · '+preview.eta_minutes+' min estimate · '+escape(p.address)+'</p><p>Simulation only. Do not enter card or UPI credentials.</p><form id="pay"><label>Payment method<select name="method"><option value="demo_upi">UPI (demo)</option><option value="demo_card">Card (demo)</option><option value="demo_cod">Cash on delivery (demo)</option>'+(razorpayEnabled&&localStorage.member?'<option value="razorpay_test">Online payment · Razorpay TEST</option>':'')+'</select></label><button class="primary">Confirm demo order · ₹'+preview.total+'</button></form>')
+  const online=razorpayEnabled&&!!localStorage.member
+  const note=online?'Razorpay opens a separate test checkout. No real charges.':
+    razorpayEnabled?'Sign in before using Razorpay Test.':'Razorpay Test is unavailable on this server.'
+  const lines=preview.items.map(x=>'<p>'+x.quantity+' × '+escape(x.name)+' · '+escape(x.restaurant)+'</p>').join('')
+  modal('Payment & confirmation',lines+'<p>₹'+preview.total+' · '+preview.eta_minutes+' min estimate · '+escape(p.address)+'</p><p>'+note+'</p>'+
+    '<form id="pay"><label>Payment method<select required name="method">'+
+    (online?'<option value="razorpay_test">Razorpay Test · open checkout</option>':'<option value="">Choose a simulation</option>')+
+    '<option value="demo_upi">UPI simulation</option><option value="demo_card">Card simulation</option><option value="demo_cod">Cash on delivery simulation</option></select></label>'+
+    '<p id="payHint"></p><button type="submit" class="primary"></button></form>')
+  const methodField=$('#pay select')
+  function updateMethod(){
+    const gateway=methodField.value==='razorpay_test'
+    $('#payHint').textContent=gateway?'Use test details only.':'Simulation places a demo order directly. No payment will be collected.'
+    $('#pay button').textContent=(gateway?'Open Razorpay Test':'Confirm simulated order')+' · ₹'+preview.total
+    $('#pay button').disabled=!methodField.value
+  }
+  methodField.onchange=updateMethod
+  updateMethod()
   $('#pay').onsubmit=async e=>{
     e.preventDefault();if(paymentBusy)return
     const method=new FormData(e.target).get('method')
+    if(!method||preview!==agent.pending)return toast('Review your bag again.')
     if(method==='razorpay_test'){sessionStorage.setItem('twiggy.test.checkout',JSON.stringify({confirmation_id:preview.confirmation_id,second_confirmation:!!agent.second}));location.assign('/payment');return}
     paymentBusy=true;e.submitter.disabled=true
     try{const order=await api('checkout/demo',{confirmation_id:preview.confirmation_id,method,second_confirmation:!!agent.second});agent.pending=null;close();bubble('reply','Demo order placed · ₹'+order.total+' · '+order.payment_method.replace('demo_','').toUpperCase()+'. No money charged.');await refresh();watch(order).catch(e=>toast(e.message))}

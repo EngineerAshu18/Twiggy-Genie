@@ -21,21 +21,37 @@ export function regionFor(name){const n=Object.keys(regionalDishes).find(x=>x.to
 export function language(input,previous=''){
  const t=input.toLowerCase()
  if(/[\u0900-\u097f]/.test(t))return 'hi'
- if(/\b(?:mujhe|khana|khao|chahiye|chaiye|bhai|yaar|kya|kaise|kaisa|ho|hai|hain|theek|haan|nahi|namaste|shukriya|batao|dikhao|mangwa|sasta|teekha|bahut|kuch|aaj|kar|chalo|achha|accha|bina|mat|aur|madad|maaf|chhodo)\b/.test(t))return 'hinglish'
+ if(/\b(?:mujhe|khana|khao|chahiye|chaiye|bhai|yaar|kya|kaise|kaisa|ho|hai|hain|theek|haan|nahi|namaste|shukriya|batao|dikhao|mangwa|sasta|saste|sasti|sastey|btao|bataiye|kaisi|bhookh|bhook|khane|khaane|mast|badhiya|badiya|teekha|bahut|kuch|aaj|kar|chalo|achha|accha|bina|mat|aur|madad|maaf|chhodo)\b/.test(t))return 'hinglish'
  if(/^(yes|no|ok|okay|thanks|more|first|second|third|1|2|3)[.! ]*$/.test(t)&&previous)return language(previous)
  return 'en'
 }
 export function choose(lang,en,hinglish,hi){return lang==='hi'?hi:lang==='hinglish'?hinglish:en}
 export const isApproval=t=>/^(yes|haan|ha|confirm|yes please|हाँ|हां|haan kar do|yes confirm)$/.test(normalize(t))
 export const wantsOptions=t=>/\b(?:khana hai|khaana hai|chahiye|want to eat|feel like|craving|looking for|kya milega|mil sakta|dikhao|recommend|options|can i get|can you show|is there|would like to try|show me|suggest me|price|cost|how much|kitne ka|kitna ka|available|where can i|kahan milega|kaha milega)\b|खाना है|चाहिए|दिखाओ|मिल सकता|क्या मिलेगा/.test(t)
+// Separate requests for suggestions from instructions to change the bag.
+export function mealRequest(t){
+ if(/\b(?:add|order|mangwa|mangwao|swap|replace|remove|checkout|cancel|reorder)\b|ऑर्डर|मंगवा/.test(t))return ''
+ const price=/\b(?:sast(?:a|i|e|ey)|cheap(?:er|est)?|affordable|inexpensive|budget[ -]friendly|kam (?:paise|daam|price) mein)\b|सस्त[ाेी]/.test(t)
+ const food=/\b(?:khaa?n[ae]|khaun|khau|bhookh?|snacks?|meal|food|dinner|lunch|breakfast|nashta)\b|खान[ाे]|खाऊँ|नाश्ता/.test(t)
+ const asking=/\b(?:batao|btao|bataiye|bata|dikhao|dikha|suggest|recommend|chahiye|options|kuch|koi|kya|something|show|find)\b|बताओ|दिखाओ|कुछ|क्या/.test(t)
+ if(price)return 'budget'
+ if(/^(?:a |ek )?(?:snacks?|nashta|poora meal|proper meal|full meal|meal|khaana|khana)$/.test(t))return 'browse'
+ if((food&&asking)||/\b(?:kuch|koi)\s+(?:ac+h+a|badhiya|badiya|mast|tasty)\b/.test(t))return 'browse'
+ return ''
+}
 export function smallTalk(input,lang){
- const t=normalize(input).replace(/\b(?:bhai|yaar|genie)\s*$/,'').trim(),l=(en,h,hi)=>choose(lang,en,h,hi)
+ // Only trim conversational fillers for complete greetings, never for dish parsing.
+ const t=normalize(input).replace(/^(?:(?:aur|arey|arre|bhai|yaar|genie|bro|aap|tum) )+/,'')
+   .replace(/(?: (?:bhai|yaar|genie|bro|aap|tum))+$/,'').trim()
+ const l=(en,h,hi)=>choose(lang,en,h,hi)
  if(/\b(fuck you|fuck off|idiot|stupid|useless|shut up|bekar|bakwas|bakwaas|chutiya|gandu)\b|बकवास|बेकार/.test(t)&&!detectDish(t))
   return l('Sorry this has been frustrating. Tell me what went wrong or the dish you were trying to find, and I’ll try a different approach.','Sorry yaar, lagta hai experience achha nahi raha. Batao kya galat hua ya kaunsi dish chahiye thi, main dobara try karta hoon.','माफ़ कीजिए, आपका अनुभव अच्छा नहीं रहा। बताइए क्या गलत हुआ या कौन-सा व्यंजन चाहिए था, मैं फिर कोशिश करूँगा।')
  if(/^(?:hi|hey|hello|hello genie|hey genie|hi genie|namaste|namaskar|hii+|good morning|good evening|good afternoon|नमस्ते|नमस्कार)[ !]*$/.test(t))
   return l('Hey! Glad you’re here. How’s your day going? If you’re hungry, tell me what sounds good.','Hey! Kaise ho? Bhookh lagi hai toh apne mann ki dish batao.','नमस्ते! कैसे हैं आप? भूख लगी है तो अपनी पसंद का व्यंजन बताइए।')
- if(/^(?:how are you|how r u|how is it going|how are you doing|kaise ho|kaisa hai|kya haal hai|कैसे हो|कैसे हैं|क्या हाल है|sab badhiya)[ !]*$/.test(t))
-  return l('I’m doing well, thanks for asking! How about you? In the mood to eat something today?','Main badhiya hoon, thanks! Tum batao, aaj mood kaisa hai? Kuch khane ka mann hai?','मैं बढ़िया हूँ, पूछने के लिए धन्यवाद! आप कैसे हैं? आज कुछ खाने का मन है?')
+ if(/^(?:how are you|how r u|how is it going|how are you doing|kais[aei] (?:ho|hai|hain)|kya haal(?: chaal)?(?: hai| hain)?|kya (?:chal raha|chal rha|scene) hai|कैसे हो|कैसे हैं|क्या हाल है|sab badhiya)[ !]*$/.test(t))
+  return l('I’m doing well, thanks for asking! How about you? In the mood to eat something today?','Main badhiya hoon! Tum kaise ho?','मैं बढ़िया हूँ, पूछने के लिए धन्यवाद! आप कैसे हैं? आज कुछ खाने का मन है?')
+ if(/^(?:main |mai |hum )?(?:bhi )?(?:bilkul |ekdum |ekdam )?(?:theek|thik|mast|badhiya|badiya|accha|achha)(?: hu| hun| hoon| hain)?$/.test(t))
+  return l('Glad to hear it! What are you in the mood for?','Sahi hai! Aaj kya khane ka mann hai?','बढ़िया! आज क्या खाने का मन है?')
  if(/^(?:thanks|thank you|thank you so much|thx|shukriya|dhanyavad|धन्यवाद|शुक्रिया|great|nice|awesome|badhiya|theek hai|ok|okay|accha|achha|अच्छा|ठीक है)[ !]*$/.test(t))
   return l('Anytime! Let me know if you want to compare dishes or need anything else.','Bilkul! Agar aur options dekhne hain ya koi help chahiye toh bata dena.','ज़रूर! और विकल्प चाहिए या कोई मदद चाहिए तो बताइए।')
  if(/^(?:bye|goodbye|see you|good night|alvida|अलविदा)[ !]*$/.test(t))
@@ -44,7 +60,9 @@ export function smallTalk(input,lang){
   return l('I’m Genie, your food assistant. Tell me a dish, budget, or delivery time in your own words. I’ll search menus, help edit your bag, and show a preview before you confirm a demo order.','Main Genie hoon, tumhara food assistant. Dish, budget ya delivery time normal language mein batao. Main menu check karunga, cart edit karunga aur demo order se pehle preview dikhaunga.','मैं Genie हूँ। व्यंजन, बजट या डिलीवरी समय अपनी भाषा में बताइए। मैं मेनू खोजूँगा, कार्ट में बदलाव करूँगा और पुष्टि से पहले डेमो ऑर्डर दिखाऊँगा।')
  if(/^(?:not hungry|i am not hungry|bhook nahi hai|bhookh nahi hai|भूख नहीं है|leave it|chhodo)[ !]*$/.test(t))
   return l('No problem. I won’t change your bag. Come back whenever you feel like eating.','Koi baat nahi. Cart waise hi rahega. Jab mann ho tab bata dena.','कोई बात नहीं। आपका कार्ट नहीं बदलेगा। जब मन हो तब बताइए।')
- if(/^(?:i am hungry|i'm hungry|bhook lagi hai|bhookh lagi hai|bahut bhookh lagi hai|भूख लगी है|बहुत भूख लगी है|i am starving)[ !]*$/.test(t))return l('Let’s find you something good. Would you like a quick snack or a proper meal?','Chalo kuch achha dhoondhte hain. Snack chahiye ya poora meal?','चलिए कुछ अच्छा ढूँढते हैं। हल्का नाश्ता चाहिए या पूरा खाना?')
+ if(/^(?:batao|sunao|kya kar rahe ho|kya kar rhe ho)$/.test(t))
+  return l('I’m here to help you pick a meal. What sounds good?','Bas, tumhare saath baat kar raha hoon! Aaj kuch naya try karein?','बस आपसे बात कर रहा हूँ! आज कुछ नया आज़माएँ?')
+ if(/^(?:i am hungry|i'm hungry|(?:mujhe |mujko )?(?:bahut |bohot )?bhookh? lagi (?:hai|h)|भूख लगी है|बहुत भूख लगी है|i am starving)[ !]*$/.test(t))return l('Let’s find you something good. Would you like a quick snack or a proper meal?','Chalo kuch achha dhoondhte hain. Snack chahiye ya poora meal?','चलिए कुछ अच्छा ढूँढते हैं। हल्का नाश्ता चाहिए या पूरा खाना?')
  if(/^(?:tell me a joke|joke sunao|एक जोक सुनाओ)[ !]*$/.test(t))return l('Why did the samosa go to school? It wanted to become a smart snack!','Samosa school kyun gaya? Smart snack banne ke liye!','समोसा स्कूल क्यों गया? स्मार्ट स्नैक बनने के लिए!')
  return null
 }
