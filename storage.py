@@ -64,6 +64,13 @@ def initialize():
             expires DOUBLE PRECISION NOT NULL, payload TEXT NOT NULL
         )""")
 
+        c.execute("""CREATE TABLE IF NOT EXISTS oauth_identities(
+            subject TEXT PRIMARY KEY, uid BIGINT UNIQUE REFERENCES users(id) ON DELETE CASCADE
+        )""")
+        c.execute("""CREATE TABLE IF NOT EXISTS oauth_handoffs(
+            hash TEXT PRIMARY KEY, uid BIGINT REFERENCES users(id) ON DELETE CASCADE,
+            expires DOUBLE PRECISION NOT NULL
+        )""")
         if PRIVATE_SCHEMA:
             c.execute('REVOKE ALL ON ALL TABLES IN SCHEMA twiggy_private FROM PUBLIC, anon, authenticated')
             c.execute('REVOKE ALL ON ALL SEQUENCES IN SCHEMA twiggy_private FROM PUBLIC, anon, authenticated')

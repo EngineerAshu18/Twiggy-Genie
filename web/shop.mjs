@@ -353,7 +353,7 @@ function login(target){
  input('Demo PIN · 1234','pin','1234','password','required inputmode="numeric" maxlength="4" autocomplete="off"')+
  '<button class="solid block" type="submit">Sign in to demo →</button></form>'
  const liveForm='<form class="stack" id="auth"><p>The site owner can see your sign-up email, registration date, successful login count and last login time for account management. Guest orders stay separate.</p>'+input('Email','email','','email','required autocomplete="email"')+input('Password','password','','password','required minlength="8" maxlength="256"')+'<button class="solid block" value="login">Sign in</button><button class="outline" value="signup">Create account</button></form>'
- panel('login',service.demo?'Demo sign in':'Sign in',intro+(service.demo?demoForm:liveForm))
+ panel('login',service.demo?'Demo sign in':'Sign in',intro+(service.demo?demoForm:liveForm+'<p><a href="/?signin=1">More sign-in options, including Google →</a></p>'))
 }
 function enterDemo(email,pin){
  if(!service.demo||email!=='demo@twiggy.example'||pin!=='1234')throw Error('Use demo@twiggy.example and PIN 1234.')
@@ -368,7 +368,7 @@ function account(){
  const identity='<div class="identity"><div class="portrait">'+portrait()+'</div><b>'+esc(p.display_name|| (service.demo?'Demo user':'My account'))+'</b><p>'+saved.size+' saved · '+orders.length+' orders</p>'+
  '<label class="pickPhoto">'+(avatar()?'Change photo':'＋ Add photo')+'<input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp"></label>'+
  (avatar()?button('removePhoto','Remove photo','','clear'):'')+'<small>Photo stays on this device · JPG, PNG or WebP up to 5 MB</small></div>'
- panel('account','My profile',identity+
+ panel('account','My profile',identity+(service.demo?'':'<a class="outline block" href="/profile">View personal details →</a>')+
  '<div class="profileLinks">'+button('prefs','Edit profile & diet')+button('orders','My orders')+button('saved','Saved dishes')+button('cart','My cart')+'</div>'+
  '<div class="row"><h3>Saved locations</h3>'+button('city','Change city','','clear')+'</div>'+
  locations.map(([c,address])=>button(c===p.city?'prefs':'switch','<span><b>'+esc(c)+'</b><br>'+esc(address)+'</span>'+(c===p.city?'Edit →':'Use →'),c,'option addressRow '+(c===p.city?'selected':''))).join('')+

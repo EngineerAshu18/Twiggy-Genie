@@ -118,3 +118,5 @@ body{background:#f9f6f1}nav{background:#29243f;color:#f1ecff}.brand span,.brand 
 [data-theme=dark] body,[data-theme=dark] main{background:#1d2032}
 
 .regional-link{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--soft);color:var(--purple);font-weight:700;text-decoration:none}.regional-link:hover{text-decoration:underline}.reply{white-space:pre-line}.reply .engine-note{white-space:normal}
+
+#identity{overflow-wrap:anywhere;min-width:0;text-align:left}#accountAvatar{flex:none}

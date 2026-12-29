@@ -4,7 +4,8 @@ from contextvars import ContextVar
 from typing import Literal
 from pathlib import Path
 from fastapi import FastAPI, Request, HTTPException, BackgroundTasks
-from fastapi.responses import FileResponse, StreamingResponse, Response
+from fastapi.responses import FileResponse, StreamingResponse, Response, RedirectResponse, JSONResponse
+import oauth
 from concierge import notify, nearest
 import csv, io
 from fastapi.staticfiles import StaticFiles
@@ -315,23 +316,23 @@ def throttled(key, limit):
 async def auth(request:Request,call_next):
     path=request.url.path
     limits={'/owner/report':20,'/owner/events.csv':10,'/api/genie/intent':30,'/api/login':20,'/api/signup':10,'/api/eval/token':180,'/api/suggest':45,'/api/genie/interpret':45,'/api/groups':15}
+    if path.startswith('/auth/') and throttled((request.client.host if request.client else '',path),30):
+        return JSONResponse({'detail':'Please try again later.'},429)
     if path in limits and throttled((request.client.host if request.client else '',path),limits[path]):
-        from fastapi.responses import JSONResponse
         return JSONResponse({'detail':'Please wait a minute and try again.'},429,headers={'Retry-After':'60'})
     if path.startswith(('/api/','/mcp')) and path not in ('/api/eval/token','/api/login','/api/signup'):
-        from fastapi.responses import JSONResponse
         h=request.headers.get('authorization','')
         row=await run_in_threadpool(resolve_user,h[7:]) if h.startswith('Bearer ') else None
         if not h.startswith('Bearer ') or not row: return JSONResponse({'error':'Sign in required'},401)
         uid.set(row[0])
     response=await call_next(request)
     response.headers['X-Content-Type-Options']='nosniff'
-    response.headers['Referrer-Policy']='same-origin'
+    response.headers['Referrer-Policy']='no-referrer' if path.startswith('/auth/') else 'same-origin'
     if path.startswith('/web/assets/'):
         response.headers['Cache-Control']='public, max-age=86400'
-    if path.startswith(('/api/', '/mcp','/owner')):
+    if path.startswith(('/api/', '/mcp','/owner','/auth/')):
         response.headers['Cache-Control']='no-store'
-    if path in ('/','/owner','/web/owner.html'):
+    if path in ('/','/profile','/web/profile.html','/owner','/web/owner.html'):
         response.headers['Content-Security-Policy']="default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
     return response
 
@@ -348,7 +349,7 @@ def signup(a:Account,background:BackgroundTasks):
 def login(a:Account,background:BackgroundTasks):
     with db() as c:
         row=c.execute('SELECT id,pw FROM users WHERE email=?',(a.email.lower(),)).fetchone()
-        if not row or not secrets.compare_digest(row[1],password(a.password,row[1][:16])):
+        if not row or row[1] is None or not secrets.compare_digest(row[1],password(a.password,row[1][:16])):
             raise HTTPException(401,'Invalid credentials')
         c.execute("""INSERT INTO login_stats(uid,successes,last_login) VALUES(?,1,?)
             ON CONFLICT(uid) DO UPDATE SET successes=login_stats.successes+1,
@@ -357,6 +358,82 @@ def login(a:Account,background:BackgroundTasks):
         result=issue(c,row[0])
     background.add_task(notify,'login')
     return result
+
+@app.get('/auth/config')
+def google_config():
+    return JSONResponse({'google':bool(oauth.settings())},headers={'Cache-Control':'no-store'})
+
+@app.get('/auth/google')
+def google_start():
+    config=oauth.settings()
+    if not config: raise HTTPException(503,'Google sign-in is not configured')
+    destination,verifier=oauth.start(config)
+    r=RedirectResponse(destination,headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
+    r.set_cookie('twiggy_pkce',verifier,max_age=600,httponly=True,
+                 secure=config[2].startswith('https:'),samesite='lax',path='/auth/callback')
+    return r
+
+def google_account(subject,email,name):
+    """Never link an existing password account solely by matching an email."""
+    with db() as c:
+        row=c.execute('SELECT uid FROM oauth_identities WHERE subject=?',(subject,)).fetchone()
+        if row:
+            user=row[0]
+        else:
+            if c.execute('SELECT id FROM users WHERE email=?',(email,)).fetchone():
+                raise HTTPException(409,'This email already has a password account. Use your original sign-in.')
+            data=dict(profile=Profile(display_name=name).model_dump(),cart={},orders=[],preview=None)
+            user=c.execute('INSERT INTO users(email,pw,state) VALUES(?,?,?) RETURNING id',(email,None,json.dumps(data))).fetchone()[0]
+            c.execute('INSERT INTO oauth_identities(subject,uid) VALUES(?,?)',(subject,user))
+            c.execute('INSERT INTO login_stats(uid,joined) VALUES(?,?)',(user,time.time()))
+            c.execute('INSERT INTO login_events(uid,event,occurred) VALUES(?,?,?)',(user,'signup',time.time()))
+        c.execute('DELETE FROM oauth_handoffs WHERE expires<=?',(time.time(),))
+        handoff=secrets.token_urlsafe(32)
+        c.execute('INSERT INTO oauth_handoffs(hash,uid,expires) VALUES(?,?,?)',(digest(handoff),user,time.time()+120))
+    return handoff
+
+@app.get('/auth/callback')
+def google_callback(request:Request,code:str=''):
+    config=oauth.settings()
+    r=RedirectResponse('/?oauth=failed',headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
+    r.delete_cookie('twiggy_pkce',path='/auth/callback')
+    verifier=request.cookies.get('twiggy_pkce','')
+    if not config or not code or len(code)>2048 or not re.fullmatch(r'[A-Za-z0-9_-]{43,128}',verifier):
+        return r
+    try:
+        handoff=google_account(*oauth.identity(config,code,verifier))
+    except HTTPException as e:
+        if e.status_code==409:r.headers['location']='/?oauth=existing'
+        return r
+    except Exception:
+        # Provider/network details may contain sensitive OAuth information.
+        return r
+    r.headers['location']='/?oauth=ready'
+    r.set_cookie('twiggy_oauth',handoff,max_age=120,httponly=True,
+                 secure=config[2].startswith('https:'),samesite='strict',path='/auth/session')
+    return r
+
+@app.post('/auth/session')
+def google_session(request:Request,background:BackgroundTasks):
+    config=oauth.settings()
+    if not config or request.headers.get('origin')!=config[2]:
+        raise HTTPException(403,'Invalid sign-in origin')
+    handoff=request.cookies.get('twiggy_oauth','')
+    if not re.fullmatch(r'[A-Za-z0-9_-]{43,128}',handoff):
+        raise HTTPException(401,'Google sign-in expired. Try again.')
+    with db() as c:
+        row=c.execute('DELETE FROM oauth_handoffs WHERE hash=? AND expires>? RETURNING uid',(digest(handoff),time.time())).fetchone()
+        if not row: raise HTTPException(401,'Google sign-in expired. Try again.')
+        user=row[0]
+        c.execute("""INSERT INTO login_stats(uid,successes,last_login) VALUES(?,1,?)
+            ON CONFLICT(uid) DO UPDATE SET successes=login_stats.successes+1,
+            last_login=excluded.last_login""",(user,time.time()))
+        c.execute('INSERT INTO login_events(uid,event,occurred) VALUES(?,?,?)',(user,'login',time.time()))
+        result=issue(c,user)
+    background.add_task(notify,'login')
+    r=JSONResponse(result,headers={'Cache-Control':'no-store'})
+    r.delete_cookie('twiggy_oauth',path='/auth/session')
+    return r
 
 @app.post('/api/logout')
 def logout(request:Request):
@@ -401,6 +478,68 @@ def demo_checkout(body:DemoCheckout):
 def me():
     with state(False) as s:
         return dict(taste_id=hashlib.sha256(('taste:'+str(uid.get())).encode()).hexdigest()[:24],profile=s['profile'],orders=[status(o) for o in s['orders']],cart=cart(s))
+
+class AccountName(BaseModel):
+    display_name:str=Field(min_length=1,max_length=60)
+
+    @field_validator('display_name')
+    @classmethod
+    def clean_name(cls,value):
+        value=value.strip()
+        if not value or any(ord(ch)<32 or ord(ch)==127 for ch in value):
+            raise ValueError('Enter a valid name')
+        return value
+
+@app.get('/api/account')
+def account_details():
+    with db(False) as c:
+        row=c.execute('''SELECT u.email,u.state,l.joined,l.last_login,
+            EXISTS (SELECT 1 FROM oauth_identities o WHERE o.uid=u.id)
+            FROM users u LEFT JOIN login_stats l ON l.uid=u.id WHERE u.id=?''',
+            (uid.get(),)).fetchone()
+    if not row or not row[0]: raise HTTPException(403,'Sign in to access your profile')
+    data=json.loads(row[1])
+    return {'email':row[0],'profile':Profile.model_validate(data['profile']).model_dump(),
+            'provider':'Google' if row[4] else 'Email and password',
+            'joined':row[2],'last_login':row[3],'order_count':len(data['orders'])}
+
+@app.patch('/api/account')
+def update_account(body:AccountName):
+    registered_account()
+    with state() as s:
+        s['profile']['display_name']=body.display_name
+    return account_details()
+
+class SavedTurn(BaseModel):
+    question:str=Field(min_length=1,max_length=400)
+    answer:str=Field(min_length=1,max_length=2000)
+
+def registered_account():
+    with db(False) as c:
+        row=c.execute('SELECT email FROM users WHERE id=?',(uid.get(),)).fetchone()
+    if not row or not row[0]: raise HTTPException(403,'Sign in to save chat history')
+
+@app.get('/api/chat-history')
+def get_chat_history():
+    registered_account()
+    with state(False) as s:
+        return {'turns':s.get('chat_history',[])}
+
+@app.post('/api/chat-history')
+def save_chat_history(turn:SavedTurn):
+    registered_account()
+    with state() as s:
+        items=s.get('chat_history',[])
+        items.append(dict(**turn.model_dump(),created_at=time.time()))
+        s['chat_history']=items[-50:]
+    return {'ok':True}
+
+@app.delete('/api/chat-history')
+def clear_chat_history():
+    registered_account()
+    with state() as s:
+        s.pop('chat_history',None)
+    return {'ok':True}
 
 @app.put('/api/profile')
 def profile(p:Profile):
@@ -533,6 +672,9 @@ def home(): return FileResponse('web/landing.html')
 def explore(): return FileResponse('web/index.html')
 @app.get('/genie',include_in_schema=False)
 def genie_page(): return FileResponse('web/kitchen.html')
+
+@app.get('/profile',include_in_schema=False)
+def profile_page(): return FileResponse('web/profile.html')
 
 @app.get('/studio',include_in_schema=False)
 def studio_page(): return FileResponse('web/studio.html')

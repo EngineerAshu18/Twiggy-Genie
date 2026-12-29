@@ -7,3 +7,6 @@ html{scroll-behavior:smooth}.top{flex-wrap:wrap}.start-guide,.feature-directory{
 @media(max-width:900px){.top nav{display:flex;order:3;width:100%;justify-content:flex-start;overflow-x:auto;gap:18px;padding:4px 0}.top nav a{white-space:nowrap}.guide-grid{grid-template-columns:1fr}.directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.guide-grid a,.directory-grid a{padding:14px}.directory-grid{gap:9px}.directory-grid small{font-size:13px}.actions #theme{padding:7px}.top .actions{gap:4px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* Account entry: keep Google sign-in legible in either theme. */
+[hidden]{display:none!important}.auth-divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:17px 0}.auth-divider:before,.auth-divider:after{content:'';height:1px;background:var(--line);flex:1}.google-button{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:10px;padding:12px;width:100%;font-size:15px;font-weight:700;min-height:46px}.google-button img{flex:none;display:block}.google-button:hover{background:#f3f6fc}.google-button:disabled{opacity:.7;cursor:wait}

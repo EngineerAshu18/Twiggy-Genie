@@ -16,7 +16,8 @@ if env_file.is_file():
         if sep and name in {
             'GEMINI_API_KEY',
             'GEMINI_MODEL',
-            'GEMINI_FALLBACK_MODEL'
+            'GEMINI_FALLBACK_MODEL',
+            'SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'APP_PUBLIC_URL'
         }:
             os.environ.setdefault(name, value.strip())
 

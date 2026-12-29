@@ -4,6 +4,7 @@ import {photos,baseName} from './search.mjs'
 const $=s=>document.querySelector(s)
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const paths={
+ user:'M20 21a8 8 0 0 0-16 0M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
  spark:'M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2M19 2v5m-2-3h5',
  compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-3 6-5 2 3-6z',
  clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
@@ -78,7 +79,8 @@ async function refresh(){
   $('#location').title=agent?.discoveryCity?'Discovery only. Saved delivery city: '+p.city:'Change delivery city and preferences'
   if(!history.length&&me.taste_id){try{history=JSON.parse(localStorage.getItem('twiggy.chat.'+me.taste_id)||'[]')}catch{};history=Array.isArray(history)?history:[]}
   window.chatScope=me.taste_id
-  $('#identity').textContent=localStorage.member?'My account':'Guest · Sign in'
+  $('#identity').textContent=localStorage.member?(p.display_name||'My Profile'):'Guest · Sign in'
+  $('#accountAvatar').textContent=localStorage.member?(p.display_name||'M').trim().slice(0,1).toUpperCase()||'M':'G'
   $('#count').textContent=$('#qty').textContent=cart.items.reduce((n,x)=>n+x.quantity,0)
   $('#items').innerHTML=cart.total?'<b>'+escape(cart.items[0].restaurant)+'</b>'+cart.items.map(x=>'<div class="line">'+photo(x)+'<div class="space"><b>'+escape(x.name)+'</b><br>'+chip('−','set',x.id+':'+(x.quantity-1))+' '+x.quantity+' '+chip('+','set',x.id+':'+(x.quantity+1))+'</div>₹'+x.quantity*x.price+'</div>').join('')+'<div class="row"><h2>Total</h2><b>₹'+cart.total+'</b></div>'+cart.eta_minutes+' min · '+escape(p.address)+primary('Review order →','ask','Review'):empty
   const context=agent?.constraints
@@ -159,6 +161,7 @@ async function ask(t){
     if(r.dishes) feed.insertAdjacentHTML('beforeend','<div class="grid">'+cards(r.dishes,true)+'</div>')
     if(r.preview) node.insertAdjacentHTML('beforeend',primary('Continue to payment · ₹'+r.preview.total,'approve',r.preview.confirmation_id)+chip('Not now','ask','No'))
     if(r.order) watch(r.order).catch(e=>toast(e.message))
+    if(localStorage.member)try{await api('chat-history',{question:original.slice(0,400),answer:String(r.text).slice(0,2000)})}catch{toast('Chat history could not be saved. Your conversation can continue.')}
   }catch(e){node.textContent=e.message}
   finally{
     node.insertAdjacentHTML('beforeend','<details class="tool-detail"><summary class="meta">'+(trace.length-offset)+' tool calls</summary><pre>'+escape(trace.slice(offset).join('\n'))+'</pre></details>')
@@ -225,15 +228,7 @@ function checkout(){
   }
 }
 function account(){
-  modal('Your account',localStorage.member?primary('Sign out','out'):'<p>The owner can see your email, registration date, successful login count and last login time. Guest orders stay separate.</p><form id="auth"><label>Email<input required name="email" type="email"></label><label>Password<input required name="password" type="password" minlength="8"></label><button class="primary" value="login">Sign in</button><button value="signup">Create account</button></form>')
-  if($('#auth')) $('#auth').onsubmit=async e=>{
-    e.preventDefault()
-    try{
-      localStorage.token=(await api(e.submitter.value,Object.fromEntries(new FormData(e.target)))).token
-      localStorage.member=1
-      location.reload()
-    }catch(e){toast(e.message)}
-  }
+  location.assign('/profile')
 }
 async function browse(){
   if(agent.discoveryCity){location.href='/web/india.html?v=20261228-context&city='+encodeURIComponent(agent.discoveryCity);return}
@@ -253,7 +248,15 @@ document.onclick=async e=>{
     if(a==='nav'||a==='bag'){ $(a==='nav'?'nav':'aside').classList.add('open');$('#shade').classList.add('show') }
     if(a==='theme'){const modes=['system','light','dark'];const next=modes[(modes.indexOf(localStorage.getItem('genie.theme')||'light')+1)%3];localStorage.setItem('genie.theme',next);theme()}
     if(a==='developer'){const on=localStorage.getItem('genie.dev')==='on';localStorage.setItem('genie.dev',on?'off':'on');devMode()}
-    if(a==='clearhistory'){history=[];if(window.chatScope)localStorage.removeItem('twiggy.chat.'+window.chatScope);$('#recent').textContent='No recent searches';toast('Recent searches cleared')}
+    if(a==='savedchat'){
+      if(!localStorage.member){modal('Saved chats','<p>Sign in to review your saved conversations on any device.</p><a href="/">Go to sign in</a>');return}
+      const {turns}=await api('chat-history')
+      modal('Saved chats','<p>Last 50 conversation turns. Past messages are read-only; they never replay orders.</p>'+turns.slice().reverse().map(x=>'<div class="panel"><b>'+escape(x.question)+'</b><p>'+escape(x.answer)+'</p></div>').join('')+(turns.length?'':'<p>No saved chats yet.</p>'))
+    }
+    if(a==='clearhistory'){
+      if(localStorage.member)await api('chat-history',undefined,'DELETE')
+      history=[];if(window.chatScope)localStorage.removeItem('twiggy.chat.'+window.chatScope);$('#recent').textContent='No recent searches';toast('Recent searches and saved chats cleared')
+    }
     if(a==='profile') preferences()
     if(a==='city-confirm'&&pendingCity){const {city,text}=pendingCity;pendingCity=null;await api('profile',{...p,city,address:p.addresses?.[city]||'City centre',lat:null,lng:null},'PUT');agent.resetContext({keepLimits:true});close();await refresh();await ask(text)}
     if(a==='account') account()
@@ -325,6 +328,7 @@ async function init(){
   }
   try{const loc=await (await fetch('/system/locations')).json();cityNames=[...new Set([...cityNames,...loc.discovery])]}catch{}
   await welcome()
+  if(localStorage.member)try{const {turns}=await api('chat-history');history=turns.slice().reverse().map(x=>x.question).slice(0,8)}catch{}
   $('#recent').innerHTML=history.slice(0,8).map(x=>chip(x,'recall')).join('')
   setInterval(()=>{if(!busy&&!dialog.open&&!document.hidden)refresh().catch(()=>{})},8000)
   const q=sessionStorage.getItem('twiggy.genie.prompt')||new URLSearchParams(location.search).get('q')
