@@ -39,6 +39,7 @@ jobs:
       run:
         shell: bash
     env:
+      HOME: /root
       CI: 'true'
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     steps:
